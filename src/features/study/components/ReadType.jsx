@@ -146,6 +146,28 @@ const Fireworks = ({ active }) => {
     );
 };
 
+/* ─── Helpers for Initial Hint ─── */
+const getInitialHintLevel = (english) => {
+    if (!english || typeof english !== "string") return 0;
+    const trimmed = english.trim();
+    if (!trimmed) return 0;
+
+    // Multi-word phrase (e.g. collocations, idioms): hint the entire first word
+    const firstSpaceIndex = trimmed.indexOf(" ");
+    if (firstSpaceIndex !== -1) {
+        return firstSpaceIndex;
+    }
+
+    // Hyphenated compound (e.g. state-of-the-art)
+    const firstHyphenIndex = trimmed.indexOf("-");
+    if (firstHyphenIndex !== -1 && firstHyphenIndex > 0) {
+        return firstHyphenIndex;
+    }
+
+    // Single word: hint the first letter
+    return 1;
+};
+
 /* ═══════════════════════════════════════════════ */
 
 const ReadType = ({ word, onAnswer }) => {
@@ -155,7 +177,8 @@ const ReadType = ({ word, onAnswer }) => {
     const [input, setInput] = useState("");
     const [submitted, setSubmitted] = useState(false);
     const [correct, setCorrect] = useState(false);
-    const [hintLevel, setHintLevel] = useState(0);
+    const [hintLevel, setHintLevel] = useState(() => getInitialHintLevel(word?.english));
+    const [manualHintUsed, setManualHintUsed] = useState(false);
     const [showExample, setShowExample] = useState(false);
     const [showFireworks, setShowFireworks] = useState(false);
     const [quality, setQuality] = useState(null);
@@ -179,23 +202,24 @@ const ReadType = ({ word, onAnswer }) => {
         setInput("");
         setSubmitted(false);
         setCorrect(false);
-        setHintLevel(0);
+        setHintLevel(getInitialHintLevel(word?.english));
+        setManualHintUsed(false);
         setShowExample(false);
         setShowFireworks(false);
         setQuality(null);
         setFinalTimeMs(0);
         startTimeRef.current = Date.now();
         setTimeout(() => inputRef.current?.focus(), 100);
-    }, [word?._id]);
+    }, [word?._id, word?.cardId, word?.english]);
 
     const handleSubmit = useCallback(() => {
         if (!input.trim() || submitted) return;
         const elapsed = Date.now() - startTimeRef.current;
         const isCorrect = checkAnswer(input, word.english);
         // Time-based quality: sai → AGAIN, đúng nhanh → EASY, chậm → HARD/AGAIN
-        // Nếu dùng hint thì giới hạn tối đa GOOD
+        // Nếu người dùng chủ động bấm Gợi ý thì giới hạn tối đa GOOD
         let q = calcQualityByTime(isCorrect, elapsed);
-        if (hintLevel > 0 && (q === "EASY")) q = "GOOD";
+        if (manualHintUsed && (q === "EASY")) q = "GOOD";
         setFinalTimeMs(elapsed);
         setQuality(q);
         setCorrect(isCorrect);
@@ -211,15 +235,23 @@ const ReadType = ({ word, onAnswer }) => {
         } else {
             playWrongSound();
         }
-    }, [input, submitted, word, hintLevel]);
+    }, [input, submitted, word, manualHintUsed]);
 
     const handleNext = useCallback(() => {
         onAnswer(word.cardId, quality ?? "AGAIN", { isCorrect: correct, timeMs: finalTimeMs });
     }, [quality, onAnswer, word, correct, finalTimeMs]);
 
     const handleHint = useCallback(() => {
-        const maxHint = word.english.length;
-        if (hintLevel < maxHint) setHintLevel(v => v + 1);
+        if (!word?.english) return;
+        const text = word.english.trim();
+        const maxHint = text.length;
+        let next = hintLevel + 1;
+        // Bỏ qua khoảng trắng và ký tự đặc biệt để mỗi lần bấm gợi ý sẽ mở thêm chữ cái thực tế tiếp theo
+        while (next < maxHint && (text[next - 1] === " " || /[^a-zA-Z0-9]/.test(text[next - 1]))) {
+            next++;
+        }
+        setHintLevel(Math.min(next, maxHint));
+        setManualHintUsed(true);
     }, [hintLevel, word]);
 
     // Stable refs so keyboard listener registered ONCE always calls latest version
@@ -262,10 +294,30 @@ const ReadType = ({ word, onAnswer }) => {
     }, []); // ← empty: đăng ký một lần duy nhất
 
     const getHintText = () => {
-        if (hintLevel >= 1) {
-            return word.english.split("").map((l, i) => (i < hintLevel ? l : "_")).join(" ");
-        }
-        return null;
+        if (!word?.english || typeof word.english !== "string") return null;
+        const text = word.english.trim();
+        if (!text) return null;
+
+        const words = text.split(" ");
+        let charOffset = 0;
+
+        const formattedWords = words.map((w) => {
+            const chars = w.split("").map((char, cIdx) => {
+                const absoluteIdx = charOffset + cIdx;
+                // Ký tự đặc biệt (dấu nháy, gạch nối, ngoặc) luôn hiển thị
+                if (/[^a-zA-Z0-9]/.test(char)) {
+                    return char;
+                }
+                if (absoluteIdx < hintLevel) {
+                    return char;
+                }
+                return "_";
+            });
+            charOffset += w.length + 1;
+            return chars.join(" ");
+        });
+
+        return formattedWords.join("\u00A0\u00A0\u00A0");
     };
 
     const isOnRightTrack = checkOnRightTrack(input, word.english);
@@ -417,7 +469,7 @@ const ReadType = ({ word, onAnswer }) => {
                             <Button
                                 variant="ghost" size="sm" borderRadius="lg"
                                 onClick={handleHint}
-                                disabled={hintLevel >= word.english.length}
+                                disabled={hintLevel >= (word?.english?.trim()?.length ?? 0)}
                             >
                                 <FiHelpCircle style={{ marginRight: 6 }} /> Gợi ý (Ctrl+Space)
                             </Button>
