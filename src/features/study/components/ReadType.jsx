@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { Box, Flex, Text, Input, Button, Badge, Icon, VStack } from "@chakra-ui/react";
-import { FiCheck, FiX, FiHelpCircle, FiEye, FiVolume2 } from "react-icons/fi";
+import { FiCheck, FiX, FiHelpCircle, FiVolume2 } from "react-icons/fi";
 import { speak } from "../../../shared/utils/speech.js";
 import { calcQualityByTime } from "../../../shared/utils/calcQualityByTime.js";
 import { checkAnswer, checkOnRightTrack } from "../../../shared/utils/checkAnswer.js";
@@ -179,7 +179,6 @@ const ReadType = ({ word, onAnswer }) => {
     const [correct, setCorrect] = useState(false);
     const [hintLevel, setHintLevel] = useState(() => getInitialHintLevel(word?.english));
     const [manualHintUsed, setManualHintUsed] = useState(false);
-    const [showExample, setShowExample] = useState(false);
     const [showFireworks, setShowFireworks] = useState(false);
     const [quality, setQuality] = useState(null);
     const [finalTimeMs, setFinalTimeMs] = useState(0);
@@ -204,7 +203,6 @@ const ReadType = ({ word, onAnswer }) => {
         setCorrect(false);
         setHintLevel(getInitialHintLevel(word?.english));
         setManualHintUsed(false);
-        setShowExample(false);
         setShowFireworks(false);
         setQuality(null);
         setFinalTimeMs(0);
@@ -271,6 +269,8 @@ const ReadType = ({ word, onAnswer }) => {
     // Keyboard shortcuts — registered ONCE, reads latest state via refs
     useEffect(() => {
         const handleKeyDown = (e) => {
+            if (e.altKey || e.metaKey) return;
+
             // Ctrl+Space → gợi ý (check cả e.key và e.code để hỗ trợ mọi browser/IME)
             const isCtrlSpace = e.ctrlKey && (e.code === "Space" || e.key === " " || e.key === "Spacebar");
             if (isCtrlSpace) {
@@ -279,14 +279,31 @@ const ReadType = ({ word, onAnswer }) => {
                 handleHintRef.current();
                 return;
             }
+            if (!e.ctrlKey && (e.key === "1" || e.code === "Digit1")) {
+                e.preventDefault();
+                speak(wordRef.current?.english ?? "");
+                return;
+            }
+            if (!e.ctrlKey && (e.key === "2" || e.code === "Digit2")) {
+                e.preventDefault();
+                if (wordRef.current?.example) {
+                    speak(wordRef.current.example);
+                }
+                return;
+            }
             if (e.key === "Control" && submittedRef.current) {
                 e.preventDefault();
                 speak(wordRef.current?.english ?? "");
+                return;
             }
-            if (e.key === "e" && e.ctrlKey) { e.preventDefault(); setShowExample(v => !v); }
-            if (e.key === "Enter") {
-                if (submittedRef.current) handleNextRef.current();
-                else if (inputRef2.current.trim()) handleSubmitRef.current();
+            if (!e.ctrlKey && e.key === "Enter") {
+                if (submittedRef.current) {
+                    e.preventDefault();
+                    handleNextRef.current();
+                } else if (e.target === inputRef.current && inputRef2.current.trim()) {
+                    e.preventDefault();
+                    handleSubmitRef.current();
+                }
             }
         };
         window.addEventListener("keydown", handleKeyDown, true); // capture phase để bắt trước browser
@@ -412,11 +429,11 @@ const ReadType = ({ word, onAnswer }) => {
                     )}
                 </VStack>
 
-                {/* Pre-submit example */}
-                {showExample && word.example && (
+                {/* Pre-submit example (always visible) */}
+                {word.example && (
                     <Box bg="bg.subtle" p={4} borderRadius="xl" mb={5} border="1px dashed" borderColor="border.strong">
                         <Text fontStyle="italic" color="fg" fontSize="sm">
-                            "{word.example.replace(new RegExp(word.english, "gi"), "______")}"
+                            "{word.example.replace(new RegExp((word.english || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), "______")}"
                         </Text>
                         {word.exampleTranslation && (
                             <Text fontSize="xs" color="fg.muted" mt={1}>
@@ -460,12 +477,6 @@ const ReadType = ({ word, onAnswer }) => {
                         </Box>
 
                         <Flex gap={2} w="full" justify="center" flexWrap="wrap" mt={4}>
-                            <Button
-                                variant="ghost" size="sm" borderRadius="lg"
-                                onClick={() => setShowExample(!showExample)}
-                            >
-                                <FiEye style={{ marginRight: 6 }} /> Ví dụ (Ctrl+E)
-                            </Button>
                             <Button
                                 variant="ghost" size="sm" borderRadius="lg"
                                 onClick={handleHint}

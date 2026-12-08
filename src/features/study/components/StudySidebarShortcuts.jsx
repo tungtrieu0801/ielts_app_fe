@@ -2,47 +2,55 @@ import React from "react";
 import { Box, Flex, Text, Kbd, Badge } from "@chakra-ui/react";
 import { FiCommand } from "react-icons/fi";
 
+const RELATION_SHORTCUTS = [
+    { divider: true },
+    { desc: "Chọn từ đồng/trái nghĩa", keys: ["Alt", "↑ / ↓"] },
+    { desc: "Phát âm từ đang chọn", keys: ["Alt", "Enter"] },
+];
+
 const MODE_SHORTCUTS = {
     flashcard: {
         label: "Flashcard",
         color: "purple",
         items: [
             { desc: "Lật thẻ", keys: ["Space"] },
-            { desc: "Nghe phát âm", keys: ["Ctrl"] },
-            { divider: true },
-            { desc: "Quên (Again)", keys: ["1"] },
-            { desc: "Khó (Hard)", keys: ["2"] },
-            { desc: "Nhớ (Good)", keys: ["3"] },
-            { desc: "Dễ (Easy)", keys: ["4"] },
+            { desc: "Nghe từ chính (mặt trước)", keys: ["1"] },
+            { desc: "Nghe ví dụ (mặt trước)", keys: ["2"] },
+            { desc: "Đánh giá (sau lật)", keys: ["1–4"] },
+            ...RELATION_SHORTCUTS,
         ],
     },
     fill: {
         label: "Fill-in",
         color: "orange",
         items: [
-            { desc: "Kiểm tra / Tiếp theo", keys: ["Enter"] },
+            { desc: "Nghe từ chính", keys: ["1"] },
+            { desc: "Nghe câu ví dụ", keys: ["2"] },
+            { desc: "Kiểm tra (Input) / Tiếp", keys: ["Enter"] },
             { desc: "Từ tiếp theo (đã nộp)", keys: ["Space"] },
-            { desc: "Nghe câu ví dụ", keys: ["Ctrl"] },
+            ...RELATION_SHORTCUTS,
         ],
     },
     listen: {
         label: "Nghe gõ",
         color: "green",
         items: [
+            { desc: "Nghe từ chính", keys: ["1"] },
+            { desc: "Nghe câu ví dụ", keys: ["2"] },
             { desc: "Gợi ý chữ cái", keys: ["Ctrl", "Space"] },
-            { desc: "Hiện / ẩn ví dụ", keys: ["Ctrl", "E"] },
-            { desc: "Nghe lại từ", keys: ["Ctrl"] },
-            { desc: "Kiểm tra / Tiếp theo", keys: ["Enter"] },
+            { desc: "Kiểm tra (Input) / Tiếp", keys: ["Enter"] },
+            ...RELATION_SHORTCUTS,
         ],
     },
     read: {
         label: "Đọc gõ",
         color: "blue",
         items: [
+            { desc: "Nghe từ chính", keys: ["1"] },
+            { desc: "Nghe câu ví dụ", keys: ["2"] },
             { desc: "Gợi ý chữ cái", keys: ["Ctrl", "Space"] },
-            { desc: "Hiện / ẩn ví dụ", keys: ["Ctrl", "E"] },
-            { desc: "Nghe từ (sau khi nộp)", keys: ["Ctrl"] },
-            { desc: "Kiểm tra / Tiếp theo", keys: ["Enter"] },
+            { desc: "Kiểm tra (Input) / Tiếp", keys: ["Enter"] },
+            ...RELATION_SHORTCUTS,
         ],
     },
 };

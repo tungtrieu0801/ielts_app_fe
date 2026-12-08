@@ -83,11 +83,13 @@ const Flashcard = ({ word, onAnswer, existingAnswer }) => {
     // Keyboard shortcuts
     useEffect(() => {
         const handleKeyDown = (e) => {
+            if (e.altKey || e.metaKey) return;
             if (["INPUT", "TEXTAREA"].includes(e.target.tagName)) return;
 
-            if (e.code === "Space") {
+            if (!e.ctrlKey && e.code === "Space") {
                 e.preventDefault();
                 setFlipped((v) => !v);
+                return;
             }
 
             if (e.key === "Control") {
@@ -97,14 +99,24 @@ const Flashcard = ({ word, onAnswer, existingAnswer }) => {
                 } else {
                     if (word.example) speak(word.example);
                 }
+                return;
             }
 
-            if (flipped) {
-                const btn = QUALITY_BUTTONS.find((b) => b.key === e.key);
-                if (btn) {
+            if (!flipped) {
+                if (!e.ctrlKey && (e.key === "1" || e.code === "Digit1")) {
                     e.preventDefault();
-                    onAnswer(word.cardId, btn.quality);
+                    speak(word.english);
+                } else if (!e.ctrlKey && (e.key === "2" || e.code === "Digit2")) {
+                    e.preventDefault();
+                    if (word.example) speak(word.example);
                 }
+                return;
+            }
+
+            const btn = QUALITY_BUTTONS.find((b) => b.key === e.key);
+            if (btn) {
+                e.preventDefault();
+                onAnswer(word.cardId, btn.quality);
             }
         };
         window.addEventListener("keydown", handleKeyDown);

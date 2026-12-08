@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Box, Flex, Text, Input, Button, Badge, Icon, VStack } from "@chakra-ui/react";
-import { FiCheck, FiX, FiHeadphones, FiHelpCircle, FiEye } from "react-icons/fi";
+import { FiCheck, FiX, FiHeadphones, FiHelpCircle } from "react-icons/fi";
 import { speak } from "../../../shared/utils/speech.js";
 import { calcQualityByTime } from "../../../shared/utils/calcQualityByTime.js";
 import { checkAnswer } from "../../../shared/utils/checkAnswer.js";
@@ -16,7 +16,6 @@ const ListenType = ({ word, onAnswer }) => {
     const [quality, setQuality] = useState(null);
     const [finalTimeMs, setFinalTimeMs] = useState(0);
     const [hintLevel, setHintLevel] = useState(0);
-    const [showExample, setShowExample] = useState(false);
     const inputRef = useRef(null);
     const startTimeRef = useRef(Date.now());
 
@@ -38,7 +37,6 @@ const ListenType = ({ word, onAnswer }) => {
         setQuality(null);
         setFinalTimeMs(0);
         setHintLevel(0);
-        setShowExample(false);
         startTimeRef.current = Date.now();
         setTimeout(() => inputRef.current?.focus(), 100);
     }, [word?._id]);
@@ -67,12 +65,27 @@ const ListenType = ({ word, onAnswer }) => {
     // Keyboard shortcuts
     useEffect(() => {
         const handleKeyDown = (e) => {
+            if (e.altKey || e.metaKey) return;
+            if (!e.ctrlKey && (e.key === "1" || e.code === "Digit1")) {
+                e.preventDefault();
+                speak(word.english);
+                return;
+            }
+            if (!e.ctrlKey && (e.key === "2" || e.code === "Digit2")) {
+                e.preventDefault();
+                if (word.example) speak(word.example);
+                return;
+            }
             if (e.key === "Control") { e.preventDefault(); speak(word.english); }
-            if (e.key === "e" && e.ctrlKey) { e.preventDefault(); setShowExample(v => !v); }
-            if (e.code === "Space" && e.ctrlKey) { e.preventDefault(); handleHint(); }
-            if (e.key === "Enter") {
-                if (submitted) handleNext();
-                else if (input.trim()) handleSubmit();
+            if ((e.code === "Space" || e.key === " ") && e.ctrlKey) { e.preventDefault(); handleHint(); }
+            if (!e.ctrlKey && e.key === "Enter") {
+                if (submitted) {
+                    e.preventDefault();
+                    handleNext();
+                } else if (e.target === inputRef.current && input.trim()) {
+                    e.preventDefault();
+                    handleSubmit();
+                }
             }
         };
         window.addEventListener("keydown", handleKeyDown);
@@ -152,10 +165,10 @@ const ListenType = ({ word, onAnswer }) => {
                     </Box>
                 </VStack>
 
-                {showExample && word.example && (
+                {word.example && (
                     <Box bg="bg.subtle" p={4} borderRadius="xl" mb={6} border="1px dashed" borderColor="border.strong">
                         <Text fontStyle="italic" color="fg" fontSize="sm">
-                            "{word.example.replace(new RegExp(word.english, "gi"), "______")}"
+                            "{word.example.replace(new RegExp((word.english || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), "______")}"
                         </Text>
                         {word.exampleTranslation && (
                             <Text fontSize="xs" color="fg.muted" mt={1}>→ {word.exampleTranslation}</Text>
@@ -182,12 +195,6 @@ const ListenType = ({ word, onAnswer }) => {
                         />
 
                         <Flex gap={2} w="full" justify="center" flexWrap="wrap">
-                            <Button
-                                variant="ghost" size="sm" borderRadius="lg"
-                                onClick={() => setShowExample(!showExample)}
-                            >
-                                <FiEye style={{ marginRight: 6 }} /> Ví dụ (Ctrl+E)
-                            </Button>
                             <Button
                                 variant="ghost" size="sm" borderRadius="lg"
                                 onClick={handleHint}

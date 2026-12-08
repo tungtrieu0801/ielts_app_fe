@@ -10,7 +10,8 @@ import StudyTimer from "./StudyTimer.jsx";
 // Tạo câu ví dụ với ô trống thay thế từ cần điền
 const createBlankSentence = (example, english) => {
     if (!example) return null;
-    const regex = new RegExp(`\\b${english}\\b`, "gi");
+    const escaped = String(english || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const regex = new RegExp(`\\b${escaped}\\b`, "gi");
     return example.replace(regex, "______");
 };
 
@@ -23,6 +24,7 @@ const FillInBlank = ({ word, onAnswer, existingAnswer }) => {
     const [quality, setQuality] = useState(null);
     const [finalTimeMs, setFinalTimeMs] = useState(0);
     const isFirstRender = React.useRef(true);
+    const inputRef = useRef(null);
     const startTimeRef = useRef(Date.now());
 
     const srsLevel = word?.srs?.level ?? 0;
@@ -54,6 +56,7 @@ const FillInBlank = ({ word, onAnswer, existingAnswer }) => {
         setQuality(null);
         setFinalTimeMs(0);
         startTimeRef.current = Date.now();
+        setTimeout(() => inputRef.current?.focus(), 100);
     }, [word?._id]);
 
     const blankSentence = createBlankSentence(word.example, word.english)
@@ -75,18 +78,40 @@ const FillInBlank = ({ word, onAnswer, existingAnswer }) => {
 
     React.useEffect(() => {
         const handleKeyDown = (e) => {
-            if (["INPUT", "TEXTAREA"].includes(e.target.tagName) && e.key !== "Control") return;
+            if (e.altKey || e.metaKey) return;
+
+            if (!e.ctrlKey && (e.key === "1" || e.code === "Digit1")) {
+                e.preventDefault();
+                speak(word.english);
+                return;
+            }
+
+            if (!e.ctrlKey && (e.key === "2" || e.code === "Digit2")) {
+                e.preventDefault();
+                if (word.example) speak(word.example);
+                return;
+            }
 
             if (e.key === "Control") {
                 e.preventDefault();
                 if (word.example) speak(word.example);
+                return;
             }
 
-            if (submitted) {
-                if (e.key === "Enter" || e.code === "Space") {
+            if (!e.ctrlKey && e.key === "Enter") {
+                if (submitted) {
                     e.preventDefault();
                     handleNext();
+                } else if (e.target === inputRef.current && input.trim()) {
+                    e.preventDefault();
+                    handleSubmit();
                 }
+                return;
+            }
+
+            if (!e.ctrlKey && submitted && e.code === "Space") {
+                e.preventDefault();
+                handleNext();
             }
         };
 
@@ -170,10 +195,10 @@ const FillInBlank = ({ word, onAnswer, existingAnswer }) => {
                 {!submitted ? (
                     <Flex gap={3} justify="center">
                         <Input
+                            ref={inputRef}
                             placeholder="Gõ từ tiếng Anh..."
                             value={input}
                             onChange={(e) => setInput(e.target.value)}
-                            onKeyDown={(e) => { if (e.key === "Enter" && input.trim()) handleSubmit(); }}
                             maxW="280px"
                             textAlign="center"
                             fontSize="lg"

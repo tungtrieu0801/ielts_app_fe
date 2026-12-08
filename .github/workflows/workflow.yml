@@ -68,9 +68,16 @@ jobs:
             rm dist.tar.gz
 
             echo "Cập nhật symlink → chạy bản mới"
-            ln -sfn $RELEASE_DIR current
+            if [ -d current ] && [ ! -L current ]; then
+              rm -rf current
+            fi
+            ln -sfnT "$RELEASE_DIR" current
+
+            echo "Dọn bớt release cũ (giữ lại 10 bản gần nhất)"
+            ls -1dt releases/* | tail -n +11 | xargs -r rm -rf
 
             echo "Reload NGINX"
+            sudo nginx -t
             sudo systemctl reload nginx
 
             echo "Xong!"

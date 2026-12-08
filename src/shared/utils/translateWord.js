@@ -70,9 +70,13 @@ export const parseWordRelations = (raw) => {
     const seen = new Set();
     const items = [];
 
+    const PLACEHOLDER_TOKENS = new Set([
+        "-", "--", "–", "—", "none", "n/a", "na", "null", "undefined", "nothing", "không", "không có",
+    ]);
+
     for (const token of tokens) {
         const trimmed = String(token || "").trim();
-        if (!trimmed) continue;
+        if (!trimmed || PLACEHOLDER_TOKENS.has(trimmed.toLowerCase())) continue;
 
         let word = trimmed;
         let embeddedMeaning = "";
@@ -88,8 +92,10 @@ export const parseWordRelations = (raw) => {
             }
         }
 
+        if (!/[a-zA-Z0-9\u00C0-\u024F]/.test(word)) continue;
+
         const key = word.toLowerCase();
-        if (!key || seen.has(key)) continue;
+        if (!key || PLACEHOLDER_TOKENS.has(key) || seen.has(key)) continue;
         seen.add(key);
 
         items.push({ word, key, embeddedMeaning });
