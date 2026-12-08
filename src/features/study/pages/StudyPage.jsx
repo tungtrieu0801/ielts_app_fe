@@ -20,6 +20,8 @@ import FillInBlank from "../components/FillInBlank.jsx";
 import ListenType from "../components/ListenType.jsx";
 import ReadType from "../components/ReadType.jsx";
 import StudyComplete from "../components/StudyComplete.jsx";
+import StudySidebarShortcuts from "../components/StudySidebarShortcuts.jsx";
+import StudySidebarRelations from "../components/StudySidebarRelations.jsx";
 
 const StudyPage = () => {
     const { setId } = useParams();
@@ -341,7 +343,7 @@ const StudyPage = () => {
                 justify="space-between"
                 mb={5}
                 gap={3}
-                maxW="1100px"
+                maxW="1320px"
                 mx="auto"
                 bg="bg.panel"
                 p={4}
@@ -515,7 +517,7 @@ const StudyPage = () => {
             </Flex>
 
             {/* ── Progress bar ─────────────────────────────────────────────── */}
-            <Box maxW="1100px" mx="auto" mb={4}>
+            <Box maxW="1320px" mx="auto" mb={4}>
                 <Flex justify="space-between" align="center" mb={1}>
                     <Text fontSize="xs" color="fg.muted">
                         Tiến độ đánh giá
@@ -537,7 +539,7 @@ const StudyPage = () => {
 
             {/* ── Card mini-map (dots) ──────────────────────────────────────── */}
             <Flex
-                maxW="1100px"
+                maxW="1320px"
                 mx="auto"
                 mb={5}
                 gap={1.5}
@@ -581,120 +583,149 @@ const StudyPage = () => {
                 })}
             </Flex>
 
-            {/* ── Main Content ──────────────────────────────────────────────── */}
-            <Box maxW="800px" mx="auto">
-                {currentWord ? (
-                    mode === "flashcard" ? (
-                        <Flashcard
-                            word={currentWord}
-                            onAnswer={handleAnswer}
-                            existingAnswer={answers[currentWord.cardId]}
-                        />
-                    ) : mode === "fill" ? (
-                        <FillInBlank
-                            word={currentWord}
-                            onAnswer={handleAnswer}
-                            existingAnswer={answers[currentWord.cardId]}
-                        />
-                    ) : mode === "listen" ? (
-                        <ListenType
-                            word={currentWord}
-                            onAnswer={handleAnswer}
-                            existingAnswer={answers[currentWord.cardId]}
-                        />
+            {/* ── Main Content (3-column layout: Shortcuts | Study | Relations) ── */}
+            <Box
+                maxW="1320px"
+                mx="auto"
+                display="grid"
+                gridTemplateColumns={{
+                    base: "1fr",
+                    lg: "250px minmax(0, 1fr) 250px",
+                    xl: "280px minmax(0, 712px) 280px",
+                }}
+                justifyContent="center"
+                alignItems="start"
+                gap={{ base: 5, lg: 6 }}
+            >
+                {/* Left Sidebar: Keyboard shortcuts */}
+                <Box order={{ base: 2, lg: 1 }} minW={0}>
+                    <StudySidebarShortcuts mode={mode} />
+                </Box>
+
+                {/* Center: Main study card */}
+                <Box order={{ base: 1, lg: 2 }} minW={0} w="full">
+                    {currentWord ? (
+                        mode === "flashcard" ? (
+                            <Flashcard
+                                word={currentWord}
+                                onAnswer={handleAnswer}
+                                existingAnswer={answers[currentWord.cardId]}
+                            />
+                        ) : mode === "fill" ? (
+                            <FillInBlank
+                                word={currentWord}
+                                onAnswer={handleAnswer}
+                                existingAnswer={answers[currentWord.cardId]}
+                            />
+                        ) : mode === "listen" ? (
+                            <ListenType
+                                word={currentWord}
+                                onAnswer={handleAnswer}
+                                existingAnswer={answers[currentWord.cardId]}
+                            />
+                        ) : (
+                            <ReadType
+                                word={currentWord}
+                                onAnswer={handleAnswer}
+                                existingAnswer={answers[currentWord.cardId]}
+                            />
+                        )
                     ) : (
-                        <ReadType
-                            word={currentWord}
-                            onAnswer={handleAnswer}
-                            existingAnswer={answers[currentWord.cardId]}
-                        />
-                    )
-                ) : (
-                    <Flex
-                        justify="center"
-                        py={20}
-                        color="fg.muted"
-                        bg="bg.panel"
-                        borderRadius="2xl"
-                        shadow="sm"
-                    >
-                        <Text fontWeight="medium">Không có thẻ nào để học hôm nay.</Text>
-                    </Flex>
-                )}
-
-                {/* ── Card navigation ──────────────────────────────────────── */}
-                {totalCards > 1 && (
-                    <Flex justify="space-between" align="center" mt={6} px={2}>
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            gap={1}
-                            onClick={() => goToCard(currentIndex - 1)}
-                            disabled={currentIndex === 0}
-                            borderRadius="xl"
+                        <Flex
+                            justify="center"
+                            py={20}
+                            color="fg.muted"
+                            bg="bg.panel"
+                            borderRadius="2xl"
+                            shadow="sm"
                         >
-                            <FiChevronLeft /> Trước
-                        </Button>
-                        <Text fontSize="sm" color="fg.muted">
-                            {currentIndex + 1} / {totalCards}
-                        </Text>
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            gap={1}
-                            onClick={() => goToCard(currentIndex + 1)}
-                            disabled={currentIndex === totalCards - 1}
-                            borderRadius="xl"
-                        >
-                            Tiếp <FiChevronRight />
-                        </Button>
-                    </Flex>
-                )}
+                            <Text fontWeight="medium">Không có thẻ nào để học hôm nay.</Text>
+                        </Flex>
+                    )}
 
-                {/* ── Submit hint ───────────────────────────────────────────── */}
-                <Box
-                    mt={6}
-                    p={4}
-                    bg={allAnswered ? "blue.50" : "bg.panel"}
-                    _dark={{ bg: allAnswered ? "blue.900/30" : "bg.panel" }}
-                    borderRadius="xl"
-                    borderWidth="1px"
-                    borderColor={allAnswered ? "blue.200" : "border.muted"}
-                    textAlign="center"
-                    transition="all 0.3s"
-                >
-                    {allAnswered ? (
-                        <Flex direction="column" align="center" gap={2}>
-                            <Text fontWeight="bold" color="blue.600" _dark={{ color: "blue.300" }}>
-                                ✅ Đã đánh giá hết {totalCards} từ! Nhấn "Nộp bài" để hoàn thành.
+                    {/* ── Card navigation ──────────────────────────────────────── */}
+                    {totalCards > 1 && (
+                        <Flex justify="space-between" align="center" mt={6} px={2}>
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                gap={1}
+                                onClick={() => goToCard(currentIndex - 1)}
+                                disabled={currentIndex === 0}
+                                borderRadius="xl"
+                            >
+                                <FiChevronLeft /> Trước
+                            </Button>
+                            <Text fontSize="sm" color="fg.muted">
+                                {currentIndex + 1} / {totalCards}
                             </Text>
                             <Button
-                                bg="linear-gradient(135deg, #3b82f6 0%, #6366f1 100%)"
-                                color="white"
+                                variant="ghost"
+                                size="sm"
+                                gap={1}
+                                onClick={() => goToCard(currentIndex + 1)}
+                                disabled={currentIndex === totalCards - 1}
                                 borderRadius="xl"
-                                fontWeight="bold"
-                                gap={2}
-                                onClick={handleSubmit}
-                                loading={submitting}
-                                size="lg"
-                                _hover={{ opacity: 0.9, transform: "translateY(-1px)" }}
-                                transition="all 0.2s"
                             >
-                                <FiSend /> Nộp bài ngay
+                                Tiếp <FiChevronRight />
                             </Button>
                         </Flex>
-                    ) : (
-                        <Text fontSize="sm" color="fg.muted">
-                            Đánh giá tất cả {totalCards} từ rồi nhấn{" "}
-                            <Text as="span" fontWeight="bold" color="fg">
-                                Nộp bài
-                            </Text>{" "}
-                            để lưu kết quả · Đã đánh giá:{" "}
-                            <Text as="span" fontWeight="bold" color="blue.500">
-                                {answeredCount}
-                            </Text>
-                        </Text>
                     )}
+
+                    {/* ── Submit hint ───────────────────────────────────────────── */}
+                    <Box
+                        mt={6}
+                        p={4}
+                        bg={allAnswered ? "blue.50" : "bg.panel"}
+                        _dark={{ bg: allAnswered ? "blue.900/30" : "bg.panel" }}
+                        borderRadius="xl"
+                        borderWidth="1px"
+                        borderColor={allAnswered ? "blue.200" : "border.muted"}
+                        textAlign="center"
+                        transition="all 0.3s"
+                    >
+                        {allAnswered ? (
+                            <Flex direction="column" align="center" gap={2}>
+                                <Text fontWeight="bold" color="blue.600" _dark={{ color: "blue.300" }}>
+                                    ✅ Đã đánh giá hết {totalCards} từ! Nhấn "Nộp bài" để hoàn thành.
+                                </Text>
+                                <Button
+                                    bg="linear-gradient(135deg, #3b82f6 0%, #6366f1 100%)"
+                                    color="white"
+                                    borderRadius="xl"
+                                    fontWeight="bold"
+                                    gap={2}
+                                    onClick={handleSubmit}
+                                    loading={submitting}
+                                    size="lg"
+                                    _hover={{ opacity: 0.9, transform: "translateY(-1px)" }}
+                                    transition="all 0.2s"
+                                >
+                                    <FiSend /> Nộp bài ngay
+                                </Button>
+                            </Flex>
+                        ) : (
+                            <Text fontSize="sm" color="fg.muted">
+                                Đánh giá tất cả {totalCards} từ rồi nhấn{" "}
+                                <Text as="span" fontWeight="bold" color="fg">
+                                    Nộp bài
+                                </Text>{" "}
+                                để lưu kết quả · Đã đánh giá:{" "}
+                                <Text as="span" fontWeight="bold" color="blue.500">
+                                    {answeredCount}
+                                </Text>
+                            </Text>
+                        )}
+                    </Box>
+                </Box>
+
+                {/* Right Sidebar: Synonyms & Antonyms with Vietnamese meanings */}
+                <Box order={{ base: 3, lg: 3 }} minW={0}>
+                    <StudySidebarRelations
+                        word={currentWord}
+                        queue={queue}
+                        currentIndex={currentIndex}
+                    />
                 </Box>
             </Box>
         </Box>
