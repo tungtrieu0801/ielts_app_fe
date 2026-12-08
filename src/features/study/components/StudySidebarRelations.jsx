@@ -151,11 +151,14 @@ const StudySidebarRelations = ({ word, queue = [], currentIndex = 0 }) => {
 
     const itemRefs = useRef({});
     const allItemsRef = useRef(allItems);
-    allItemsRef.current = allItems;
     const activeIndexRef = useRef(activeIndex);
-    activeIndexRef.current = activeIndex;
     const cardKeyRef = useRef(cardKey);
-    cardKeyRef.current = cardKey;
+
+    useEffect(() => {
+        allItemsRef.current = allItems;
+        activeIndexRef.current = activeIndex;
+        cardKeyRef.current = cardKey;
+    }, [allItems, activeIndex, cardKey]);
 
     const [meanings, setMeanings] = useState({});
     const [failedKeys, setFailedKeys] = useState({});
