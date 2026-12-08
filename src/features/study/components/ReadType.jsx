@@ -411,11 +411,13 @@ const ReadType = ({ word, onAnswer }) => {
                     )}
                 </VStack>
 
-                {/* Pre-submit example (always visible before submitting) */}
-                {!submitted && word.example && (
+                {/* Example sentence (always fixed at top; masks target word until submitted) */}
+                {word.example && (
                     <Box bg="bg.subtle" p={4} borderRadius="xl" mb={5} border="1px dashed" borderColor="border.strong">
                         <Text fontStyle="italic" color="fg" fontSize="sm">
-                            "{word.example.replace(new RegExp((word.english || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), "______")}"
+                            "{submitted
+                                ? word.example
+                                : word.example.replace(new RegExp((word.english || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), "______")}"
                         </Text>
                         {word.exampleTranslation && (
                             <Text fontSize="xs" color="fg.muted" mt={1}>
@@ -539,20 +541,6 @@ const ReadType = ({ word, onAnswer }) => {
                                 </Text>
                             )}
                         </Box>
-
-                        {/* Example + translation */}
-                        {word.example && (
-                            <Box bg="bg.subtle" p={4} borderRadius="xl" w="full" border="1px dashed" borderColor="border.strong">
-                                <Text fontStyle="italic" color="fg" fontSize="sm">
-                                    "{word.example}"
-                                </Text>
-                                {word.exampleTranslation && (
-                                    <Text fontSize="xs" color="fg.muted" mt={1}>
-                                        → {word.exampleTranslation}
-                                    </Text>
-                                )}
-                            </Box>
-                        )}
 
                         <Button
                             colorPalette="blue" size="lg" w="full" borderRadius="xl"
