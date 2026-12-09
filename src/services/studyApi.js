@@ -34,3 +34,9 @@ export const getSetStats = (setId) =>
 
 export const getCardsByLevel = (level, page = 1, limit = 10, search = "") =>
     axiosClient.get("/study/cards", { params: { level, page, limit, search } }).then((r) => r.data);
+
+export const getStudyConfig = () =>
+    axiosClient.get("/study/config").then((r) => r.data.data);
+
+export const updateStudyConfig = (config) =>
+    axiosClient.put("/study/config", config).then((r) => r.data.data);

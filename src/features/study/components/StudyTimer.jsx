@@ -2,8 +2,10 @@ import React, { useState, useEffect } from "react";
 import { Flex, Text, Icon } from "@chakra-ui/react";
 import { FiClock } from "react-icons/fi";
 import { calcQualityByTime } from "../../../shared/utils/calcQualityByTime.js";
+import { useStudyStore } from "../../../stores/useStudyStore.js";
 
 const StudyTimer = ({ startTime, isRunning, stoppedTimeMs }) => {
+    const timeThresholds = useStudyStore((s) => s.timeThresholds);
     const [now, setNow] = useState(Date.now());
 
     useEffect(() => {
@@ -20,7 +22,7 @@ const StudyTimer = ({ startTime, isRunning, stoppedTimeMs }) => {
     const elapsedMs = isRunning ? (now - startTime) : (stoppedTimeMs || (now - startTime));
     
     // Always calculate quality based on 'true' correctness just to show the timer color
-    const currentQuality = calcQualityByTime(true, elapsedMs);
+    const currentQuality = calcQualityByTime(true, elapsedMs, timeThresholds);
 
     let color = "gray.500";
     if (currentQuality === "EASY") color = "green.500";

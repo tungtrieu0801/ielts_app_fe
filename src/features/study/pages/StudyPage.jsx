@@ -58,6 +58,7 @@ const StudyPage = () => {
         resetSession,
         streakInfo,
         completedSetCardIds,
+        fetchTimeThresholds,
     } = useStudyStore();
 
     // Prevent browser refresh/close
@@ -91,6 +92,7 @@ const StudyPage = () => {
     // Boot session
     useEffect(() => {
         if (!wordSets.length && setId !== "global") fetchWordSets();
+        fetchTimeThresholds();
 
         // Only (re)start if switching to a different set, or no active session.
         // If the session was already completed, we proceed to start a fresh new session.

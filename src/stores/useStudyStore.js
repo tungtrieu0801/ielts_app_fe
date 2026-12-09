@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import * as studyApi from "../services/studyApi.js";
+import { DEFAULT_TIME_THRESHOLDS } from "../shared/utils/calcQualityByTime.js";
 
 /**
  * useStudyStore — manages the session lifecycle with batch submission.
@@ -28,6 +29,7 @@ export const useStudyStore = create(
             sessionHistory: {},  // detailed answer stats for each card: { cardId -> { english, vietnamese, correct, timeMs, mode } }
             completedSetCardIds: [], // Track studied cardIds for wordset sessions to avoid duplicates
             wordsPerSession: 20, // number of words to learn per session
+            timeThresholds: { ...DEFAULT_TIME_THRESHOLDS },
 
             // ── Per-card answers buffer ───────────────────────────────────────
             // Map of cardId → "AGAIN" | "HARD" | "GOOD" | "EASY"
@@ -58,6 +60,7 @@ export const useStudyStore = create(
                     set({
                         queue: res.data ?? [],
                         nextReviewAt: res.nextReviewAt ?? null,
+                        ...(res.studyConfig ? { timeThresholds: res.studyConfig } : {}),
                         loading: false,
                     });
                 } catch (e) {
@@ -84,6 +87,7 @@ export const useStudyStore = create(
                     set({
                         queue: res.data ?? [],
                         nextReviewAt: res.nextReviewAt ?? null,
+                        ...(res.studyConfig ? { timeThresholds: res.studyConfig } : {}),
                         loading: false,
                     });
                 } catch (e) {
@@ -177,6 +181,22 @@ export const useStudyStore = create(
 
             setWordsPerSession: (count) => set({ wordsPerSession: count }),
 
+            fetchTimeThresholds: async () => {
+                try {
+                    const data = await studyApi.getStudyConfig();
+                    if (data) set({ timeThresholds: data });
+                    return data;
+                } catch {
+                    return get().timeThresholds;
+                }
+            },
+
+            saveTimeThresholds: async (config) => {
+                const data = await studyApi.updateStudyConfig(config);
+                if (data) set({ timeThresholds: data });
+                return data;
+            },
+
             // ── Stats/streak fetchers ─────────────────────────────────────────
             fetchStreakInfo: async () => {
                 try {
@@ -201,6 +221,7 @@ export const useStudyStore = create(
                 stats: state.stats,
                 completedSetCardIds: state.completedSetCardIds,
                 wordsPerSession: state.wordsPerSession,
+                timeThresholds: state.timeThresholds,
                 // Don't persist queue/answers — always fresh from API
             }),
         }

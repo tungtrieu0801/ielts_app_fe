@@ -4,6 +4,7 @@ import { FiCheck, FiX, FiHelpCircle, FiVolume2 } from "react-icons/fi";
 import { speak } from "../../../shared/utils/speech.js";
 import { calcQualityByTime } from "../../../shared/utils/calcQualityByTime.js";
 import { checkAnswer, checkOnRightTrack } from "../../../shared/utils/checkAnswer.js";
+import { useStudyStore } from "../../../stores/useStudyStore.js";
 import StudyTimer from "./StudyTimer.jsx";
 
 /* ─── SRS Level colours (matches Flashcard.jsx) ─── */
@@ -171,6 +172,7 @@ const getInitialHintLevel = (english) => {
 /* ═══════════════════════════════════════════════ */
 
 const ReadType = ({ word, onAnswer }) => {
+    const timeThresholds = useStudyStore((s) => s.timeThresholds);
     const [input, setInput] = useState("");
     const [submitted, setSubmitted] = useState(false);
     const [correct, setCorrect] = useState(false);
@@ -213,7 +215,7 @@ const ReadType = ({ word, onAnswer }) => {
         const isCorrect = checkAnswer(input, word.english);
         // Time-based quality: sai → AGAIN, đúng nhanh → EASY, chậm → HARD/AGAIN
         // Nếu người dùng chủ động bấm Gợi ý thì giới hạn tối đa GOOD
-        let q = calcQualityByTime(isCorrect, elapsed);
+        let q = calcQualityByTime(isCorrect, elapsed, timeThresholds);
         if (manualHintUsed && (q === "EASY")) q = "GOOD";
         setFinalTimeMs(elapsed);
         setQuality(q);
@@ -230,7 +232,7 @@ const ReadType = ({ word, onAnswer }) => {
         } else {
             playWrongSound();
         }
-    }, [input, submitted, word, manualHintUsed]);
+    }, [input, submitted, word, manualHintUsed, timeThresholds]);
 
     const handleNext = useCallback(() => {
         onAnswer(word.cardId, quality ?? "AGAIN", { isCorrect: correct, timeMs: finalTimeMs });

@@ -1,8 +1,9 @@
 import React from 'react';
-import { Box, Flex, Text, VStack, Button, Icon, Grid } from '@chakra-ui/react';
-import { FiSettings, FiUser, FiMonitor, FiVolume2, FiSliders, FiImage, FiUpload, FiRotateCcw } from 'react-icons/fi';
+import { Box, Flex, Text, VStack, Button, Icon, Grid, Input, Badge } from '@chakra-ui/react';
+import { FiSettings, FiUser, FiMonitor, FiVolume2, FiSliders, FiImage, FiUpload, FiRotateCcw, FiClock, FiCheck } from 'react-icons/fi';
 import { useUIStore, PRESET_WALLPAPERS } from '../../../stores/useUIStore';
 import { useStudyStore } from '../../../stores/useStudyStore';
+import { DEFAULT_TIME_THRESHOLDS } from '../../../shared/utils/calcQualityByTime.js';
 import BaseLayout from '../../../layouts/BaseLayout.jsx';
 
 const SettingsPage = () => {
@@ -21,7 +22,7 @@ const SettingsPage = () => {
         { id: 'account', label: 'Tài khoản', desc: 'Thông tin cá nhân', icon: FiUser },
         { id: 'theme', label: 'Màu sắc (Theme)', desc: 'Tông màu ứng dụng', icon: FiMonitor },
         { id: 'background', label: 'Hình nền (Background)', desc: 'Tải ảnh & Ảnh có sẵn', icon: FiImage },
-        { id: 'study', label: 'Cấu hình học', desc: 'Số từ học mỗi session', icon: FiSliders },
+        { id: 'study', label: 'Cấu hình học', desc: 'Số từ & ngưỡng thời gian', icon: FiSliders },
         { id: 'voice', label: 'Giọng đọc', desc: 'Phát âm (Text-to-Speech)', icon: FiVolume2 },
     ];
 
@@ -214,66 +215,345 @@ const ThemeSettingsSection = ({ palettes, currentPalette, setPalette }) => {
     );
 };
 
-/* ── STUDY LIMIT SETTINGS SECTION ── */
+/* ── STUDY LIMIT & TIMING SETTINGS SECTION ── */
 const SessionSettingsSection = () => {
-    const { wordsPerSession, setWordsPerSession } = useStudyStore();
+    const {
+        wordsPerSession,
+        setWordsPerSession,
+        timeThresholds,
+        fetchTimeThresholds,
+        saveTimeThresholds,
+    } = useStudyStore();
     const options = [10, 15, 20, 25, 30, 40, 50];
 
-    return (
-        <Box
-            p={6} bg="bg.panel" borderRadius="3xl" shadow="sm"
-            border="1px solid" borderColor="border.subtle"
-        >
-            <Flex align="center" gap={3} mb={6}>
-                <Box p={2.5} bg="brand.solid" borderRadius="xl" color="white" shadow="sm" display="flex" alignItems="center" justifyContent="center">
-                    <Icon as={FiSliders} boxSize={5} />
-                </Box>
-                <Box>
-                    <Text fontSize="lg" fontWeight="800" color="fg">Số từ mỗi lượt học</Text>
-                    <Text fontSize="sm" color="fg.muted" fontWeight="500">Số lượng từ vựng học hoặc ôn tập trong mỗi session</Text>
-                </Box>
-            </Flex>
+    const [draft, setDraft] = React.useState({
+        easyMaxSeconds: String(timeThresholds?.easyMaxSeconds ?? DEFAULT_TIME_THRESHOLDS.easyMaxSeconds),
+        goodMaxSeconds: String(timeThresholds?.goodMaxSeconds ?? DEFAULT_TIME_THRESHOLDS.goodMaxSeconds),
+        hardMaxSeconds: String(timeThresholds?.hardMaxSeconds ?? DEFAULT_TIME_THRESHOLDS.hardMaxSeconds),
+    });
+    const [saving, setSaving] = React.useState(false);
+    const [statusMsg, setStatusMsg] = React.useState(null); // { type: 'success' | 'error', text: string }
 
-            <Grid templateColumns="repeat(auto-fill, minmax(80px, 1fr))" gap={3}>
-                {options.map((val) => {
-                    const isSelected = wordsPerSession === val;
-                    return (
-                        <Flex
-                            key={val}
-                            align="center" justify="center" p={4}
-                            borderRadius="2xl" borderWidth="3px"
-                            borderColor={isSelected ? 'brand.solid' : 'border.muted'}
-                            bg={isSelected ? 'bg.subtle' : 'transparent'}
-                            cursor="pointer"
-                            onClick={() => setWordsPerSession(val)}
-                            transition="all 0.3s cubic-bezier(0.4, 0, 0.2, 1)"
-                            _hover={{
-                                borderColor: isSelected ? 'brand.solid' : 'border.strong',
-                                transform: 'translateY(-2px)'
-                            }}
-                            position="relative"
-                        >
-                            <VStack gap={0}>
-                                <Text fontSize="xl" fontWeight="900" color={isSelected ? 'brand.solid' : 'fg'} lineHeight="1">
-                                    {val}
-                                </Text>
-                                <Text fontSize="9px" fontWeight="800" color="fg.muted" mt={1}>
-                                    TỪ
-                                </Text>
-                            </VStack>
-                            {isSelected && (
-                                <Box 
-                                    position="absolute" top="-4px" right="-4px"
-                                    p={1} bg="brand.solid" borderRadius="full" shadow="sm"
-                                >
-                                    <Box w="4px" h="4px" borderRadius="full" bg="white" />
-                                </Box>
-                            )}
+    React.useEffect(() => {
+        let active = true;
+        fetchTimeThresholds().then((data) => {
+            if (!active || !data) return;
+            setDraft({
+                easyMaxSeconds: String(data.easyMaxSeconds),
+                goodMaxSeconds: String(data.goodMaxSeconds),
+                hardMaxSeconds: String(data.hardMaxSeconds),
+            });
+        });
+        return () => { active = false; };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    const easyNum = Number(draft.easyMaxSeconds);
+    const goodNum = Number(draft.goodMaxSeconds);
+    const hardNum = Number(draft.hardMaxSeconds);
+
+    const validationError = React.useMemo(() => {
+        if (!Number.isFinite(easyNum) || !Number.isFinite(goodNum) || !Number.isFinite(hardNum)) {
+            return "Vui lòng nhập số giây hợp lệ.";
+        }
+        if (easyNum < 1 || hardNum > 300) {
+            return "Các ngưỡng thời gian phải nằm trong khoảng 1 đến 300 giây.";
+        }
+        if (!(easyNum < goodNum && goodNum < hardNum)) {
+            return "Thời gian phải tăng dần: EASY < GOOD < HARD.";
+        }
+        return "";
+    }, [easyNum, goodNum, hardNum]);
+
+    const handleSaveTiming = async () => {
+        if (validationError) {
+            setStatusMsg({ type: "error", text: validationError });
+            return;
+        }
+        setSaving(true);
+        setStatusMsg(null);
+        try {
+            const saved = await saveTimeThresholds({
+                easyMaxSeconds: easyNum,
+                goodMaxSeconds: goodNum,
+                hardMaxSeconds: hardNum,
+            });
+            setDraft({
+                easyMaxSeconds: String(saved.easyMaxSeconds),
+                goodMaxSeconds: String(saved.goodMaxSeconds),
+                hardMaxSeconds: String(saved.hardMaxSeconds),
+            });
+            setStatusMsg({ type: "success", text: "Đã lưu ngưỡng thời gian vào tài khoản!" });
+        } catch (err) {
+            const msg = err?.response?.data?.message || "Lưu cấu hình thất bại, vui lòng thử lại.";
+            setStatusMsg({ type: "error", text: msg });
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    const handleResetTiming = async () => {
+        setSaving(true);
+        setStatusMsg(null);
+        try {
+            const saved = await saveTimeThresholds({ ...DEFAULT_TIME_THRESHOLDS });
+            setDraft({
+                easyMaxSeconds: String(saved.easyMaxSeconds),
+                goodMaxSeconds: String(saved.goodMaxSeconds),
+                hardMaxSeconds: String(saved.hardMaxSeconds),
+            });
+            setStatusMsg({ type: "success", text: "Đã khôi phục về mặc định (8s / 15s / 18s)." });
+        } catch {
+            setStatusMsg({ type: "error", text: "Khôi phục mặc định thất bại." });
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    return (
+        <VStack align="stretch" gap={6}>
+            <Box
+                p={6} bg="bg.panel" borderRadius="3xl" shadow="sm"
+                border="1px solid" borderColor="border.subtle"
+            >
+                <Flex align="center" gap={3} mb={6}>
+                    <Box p={2.5} bg="brand.solid" borderRadius="xl" color="white" shadow="sm" display="flex" alignItems="center" justifyContent="center">
+                        <Icon as={FiSliders} boxSize={5} />
+                    </Box>
+                    <Box>
+                        <Text fontSize="lg" fontWeight="800" color="fg">Số từ mỗi lượt học</Text>
+                        <Text fontSize="sm" color="fg.muted" fontWeight="500">Số lượng từ vựng học hoặc ôn tập trong mỗi session</Text>
+                    </Box>
+                </Flex>
+
+                <Grid templateColumns="repeat(auto-fill, minmax(80px, 1fr))" gap={3}>
+                    {options.map((val) => {
+                        const isSelected = wordsPerSession === val;
+                        return (
+                            <Flex
+                                key={val}
+                                align="center" justify="center" p={4}
+                                borderRadius="2xl" borderWidth="3px"
+                                borderColor={isSelected ? 'brand.solid' : 'border.muted'}
+                                bg={isSelected ? 'bg.subtle' : 'transparent'}
+                                cursor="pointer"
+                                onClick={() => setWordsPerSession(val)}
+                                transition="all 0.3s cubic-bezier(0.4, 0, 0.2, 1)"
+                                _hover={{
+                                    borderColor: isSelected ? 'brand.solid' : 'border.strong',
+                                    transform: 'translateY(-2px)'
+                                }}
+                                position="relative"
+                            >
+                                <VStack gap={0}>
+                                    <Text fontSize="xl" fontWeight="900" color={isSelected ? 'brand.solid' : 'fg'} lineHeight="1">
+                                        {val}
+                                    </Text>
+                                    <Text fontSize="9px" fontWeight="800" color="fg.muted" mt={1}>
+                                        TỪ
+                                    </Text>
+                                </VStack>
+                                {isSelected && (
+                                    <Box 
+                                        position="absolute" top="-4px" right="-4px"
+                                        p={1} bg="brand.solid" borderRadius="full" shadow="sm"
+                                    >
+                                        <Box w="4px" h="4px" borderRadius="full" bg="white" />
+                                    </Box>
+                                )}
+                            </Flex>
+                        );
+                    })}
+                </Grid>
+            </Box>
+
+            {/* Time threshold settings */}
+            <Box
+                p={6} bg="bg.panel" borderRadius="3xl" shadow="sm"
+                border="1px solid" borderColor="border.subtle"
+            >
+                <Flex align="center" gap={3} mb={6}>
+                    <Box p={2.5} bg="brand.solid" borderRadius="xl" color="white" shadow="sm" display="flex" alignItems="center" justifyContent="center">
+                        <Icon as={FiClock} boxSize={5} />
+                    </Box>
+                    <Box>
+                        <Text fontSize="lg" fontWeight="800" color="fg">Ngưỡng thời gian đánh giá (giây)</Text>
+                        <Text fontSize="sm" color="fg.muted" fontWeight="500">
+                            Tùy chỉnh thời gian trả lời đúng để hệ thống tự xếp loại EASY, GOOD, HARD hay AGAIN
+                        </Text>
+                    </Box>
+                </Flex>
+
+                <VStack align="stretch" gap={3}>
+                    {/* EASY */}
+                    <Flex
+                        align="center" justify="space-between" gap={4} p={4}
+                        borderRadius="2xl" bg="bg.subtle" borderWidth="1px" borderColor="border.muted"
+                        wrap="wrap"
+                    >
+                        <Flex align="center" gap={3}>
+                            <Badge colorPalette="green" variant="solid" px={3} py={1} borderRadius="lg" fontWeight="bold" minW="70px" justifyContent="center">
+                                EASY
+                            </Badge>
+                            <Box>
+                                <Text fontSize="sm" fontWeight="bold" color="fg">Trả lời đúng trong vòng (≤)</Text>
+                                <Text fontSize="xs" color="fg.muted">Tăng +2 level SRS</Text>
+                            </Box>
                         </Flex>
-                    );
-                })}
-            </Grid>
-        </Box>
+                        <Flex align="center" gap={2}>
+                            <Input
+                                type="number"
+                                min={1}
+                                max={298}
+                                step="1"
+                                value={draft.easyMaxSeconds}
+                                onChange={(e) => {
+                                    setStatusMsg(null);
+                                    setDraft((d) => ({ ...d, easyMaxSeconds: e.target.value }));
+                                }}
+                                w="84px"
+                                textAlign="center"
+                                fontWeight="bold"
+                                bg="bg.input"
+                                borderRadius="xl"
+                            />
+                            <Text fontSize="sm" fontWeight="600" color="fg.muted">giây</Text>
+                        </Flex>
+                    </Flex>
+
+                    {/* GOOD */}
+                    <Flex
+                        align="center" justify="space-between" gap={4} p={4}
+                        borderRadius="2xl" bg="bg.subtle" borderWidth="1px" borderColor="border.muted"
+                        wrap="wrap"
+                    >
+                        <Flex align="center" gap={3}>
+                            <Badge colorPalette="blue" variant="solid" px={3} py={1} borderRadius="lg" fontWeight="bold" minW="70px" justifyContent="center">
+                                GOOD
+                            </Badge>
+                            <Box>
+                                <Text fontSize="sm" fontWeight="bold" color="fg">
+                                    Từ &gt; {Number.isFinite(easyNum) ? easyNum : "?"}s đến (≤)
+                                </Text>
+                                <Text fontSize="xs" color="fg.muted">Tăng +1 level SRS</Text>
+                            </Box>
+                        </Flex>
+                        <Flex align="center" gap={2}>
+                            <Input
+                                type="number"
+                                min={2}
+                                max={299}
+                                step="1"
+                                value={draft.goodMaxSeconds}
+                                onChange={(e) => {
+                                    setStatusMsg(null);
+                                    setDraft((d) => ({ ...d, goodMaxSeconds: e.target.value }));
+                                }}
+                                w="84px"
+                                textAlign="center"
+                                fontWeight="bold"
+                                bg="bg.input"
+                                borderRadius="xl"
+                            />
+                            <Text fontSize="sm" fontWeight="600" color="fg.muted">giây</Text>
+                        </Flex>
+                    </Flex>
+
+                    {/* HARD */}
+                    <Flex
+                        align="center" justify="space-between" gap={4} p={4}
+                        borderRadius="2xl" bg="bg.subtle" borderWidth="1px" borderColor="border.muted"
+                        wrap="wrap"
+                    >
+                        <Flex align="center" gap={3}>
+                            <Badge colorPalette="orange" variant="solid" px={3} py={1} borderRadius="lg" fontWeight="bold" minW="70px" justifyContent="center">
+                                HARD
+                            </Badge>
+                            <Box>
+                                <Text fontSize="sm" fontWeight="bold" color="fg">
+                                    Từ &gt; {Number.isFinite(goodNum) ? goodNum : "?"}s đến (≤)
+                                </Text>
+                                <Text fontSize="xs" color="fg.muted">Giữ nguyên level SRS</Text>
+                            </Box>
+                        </Flex>
+                        <Flex align="center" gap={2}>
+                            <Input
+                                type="number"
+                                min={3}
+                                max={300}
+                                step="1"
+                                value={draft.hardMaxSeconds}
+                                onChange={(e) => {
+                                    setStatusMsg(null);
+                                    setDraft((d) => ({ ...d, hardMaxSeconds: e.target.value }));
+                                }}
+                                w="84px"
+                                textAlign="center"
+                                fontWeight="bold"
+                                bg="bg.input"
+                                borderRadius="xl"
+                            />
+                            <Text fontSize="sm" fontWeight="600" color="fg.muted">giây</Text>
+                        </Flex>
+                    </Flex>
+
+                    {/* AGAIN (read-only derived) */}
+                    <Flex
+                        align="center" justify="space-between" gap={4} p={4}
+                        borderRadius="2xl" bg="bg.subtle" borderWidth="1px" borderStyle="dashed" borderColor="border.muted"
+                        wrap="wrap"
+                    >
+                        <Flex align="center" gap={3}>
+                            <Badge colorPalette="red" variant="solid" px={3} py={1} borderRadius="lg" fontWeight="bold" minW="70px" justifyContent="center">
+                                AGAIN
+                            </Badge>
+                            <Box>
+                                <Text fontSize="sm" fontWeight="bold" color="fg">
+                                    Trả lời sai hoặc đúng &gt; {Number.isFinite(hardNum) ? hardNum : "?"} giây
+                                </Text>
+                                <Text fontSize="xs" color="fg.muted">Đưa về học lại từ đầu</Text>
+                            </Box>
+                        </Flex>
+                    </Flex>
+                </VStack>
+
+                {(validationError || statusMsg) && (
+                    <Box
+                        mt={4} p={3} borderRadius="xl"
+                        bg={(validationError || statusMsg?.type === "error") ? "danger.bg" : "success.bg"}
+                        color={(validationError || statusMsg?.type === "error") ? "red.500" : "success.text"}
+                        fontSize="sm" fontWeight="600"
+                    >
+                        {validationError || statusMsg?.text}
+                    </Box>
+                )}
+
+                <Flex justify="flex-end" gap={3} mt={5} wrap="wrap">
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        borderRadius="xl"
+                        gap={1.5}
+                        onClick={handleResetTiming}
+                        disabled={saving}
+                    >
+                        <Icon as={FiRotateCcw} /> Mặc định (8s / 15s / 18s)
+                    </Button>
+                    <Button
+                        colorPalette="blue"
+                        size="sm"
+                        borderRadius="xl"
+                        px={5}
+                        gap={1.5}
+                        onClick={handleSaveTiming}
+                        loading={saving}
+                        disabled={Boolean(validationError) || saving}
+                    >
+                        <Icon as={FiCheck} /> Lưu cấu hình
+                    </Button>
+                </Flex>
+            </Box>
+        </VStack>
     );
 };
 

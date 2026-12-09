@@ -5,6 +5,7 @@ import { speak } from "../../../shared/utils/speech.js";
 import SpeakButton from "../../../shared/components/SpeakButton.jsx";
 import { calcQualityByTime } from "../../../shared/utils/calcQualityByTime.js";
 import { checkAnswer } from "../../../shared/utils/checkAnswer.js";
+import { useStudyStore } from "../../../stores/useStudyStore.js";
 import StudyTimer from "./StudyTimer.jsx";
 
 // Tạo câu ví dụ với ô trống thay thế từ cần điền
@@ -18,6 +19,7 @@ const createBlankSentence = (example, english) => {
 const LEVEL_COLORS = ["gray", "orange", "yellow", "blue", "purple", "green"];
 
 const FillInBlank = ({ word, onAnswer, existingAnswer }) => {
+    const timeThresholds = useStudyStore((s) => s.timeThresholds);
     const [input, setInput] = useState("");
     const [submitted, setSubmitted] = useState(false);
     const [correct, setCorrect] = useState(false);
@@ -62,7 +64,7 @@ const FillInBlank = ({ word, onAnswer, existingAnswer }) => {
     const handleSubmit = () => {
         const elapsed = Date.now() - startTimeRef.current;
         const isCorrect = checkAnswer(input, word.english);
-        const q = calcQualityByTime(isCorrect, elapsed);
+        const q = calcQualityByTime(isCorrect, elapsed, timeThresholds);
         setFinalTimeMs(elapsed);
         setQuality(q);
         setCorrect(isCorrect);

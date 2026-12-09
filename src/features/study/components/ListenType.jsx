@@ -4,9 +4,11 @@ import { FiCheck, FiX, FiHeadphones, FiHelpCircle } from "react-icons/fi";
 import { speak } from "../../../shared/utils/speech.js";
 import { calcQualityByTime } from "../../../shared/utils/calcQualityByTime.js";
 import { checkAnswer } from "../../../shared/utils/checkAnswer.js";
+import { useStudyStore } from "../../../stores/useStudyStore.js";
 import StudyTimer from "./StudyTimer.jsx";
 
 const ListenType = ({ word, onAnswer }) => {
+    const timeThresholds = useStudyStore((s) => s.timeThresholds);
     const [input, setInput] = useState("");
     const [submitted, setSubmitted] = useState(false);
     const [correct, setCorrect] = useState(false);
@@ -42,7 +44,7 @@ const ListenType = ({ word, onAnswer }) => {
         if (!input.trim() || submitted) return;
         const elapsed = Date.now() - startTimeRef.current;
         const isCorrect = checkAnswer(input, word.english);
-        let q = calcQualityByTime(isCorrect, elapsed);
+        let q = calcQualityByTime(isCorrect, elapsed, timeThresholds);
         // Dùng hint giới hạn tối đa GOOD
         if (hintLevel > 0 && q === "EASY") q = "GOOD";
         setFinalTimeMs(elapsed);
