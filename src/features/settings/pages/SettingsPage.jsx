@@ -385,136 +385,97 @@ const SessionSettingsSection = () => {
                 </Flex>
 
                 <VStack align="stretch" gap={3}>
-                    {/* EASY */}
-                    <Flex
-                        align="center" justify="space-between" gap={4} p={4}
-                        borderRadius="2xl" bg="bg.subtle" borderWidth="1px" borderColor="border.muted"
-                        wrap="wrap"
-                    >
-                        <Flex align="center" gap={3}>
-                            <Badge colorPalette="green" variant="solid" px={3} py={1} borderRadius="lg" fontWeight="bold" minW="70px" justifyContent="center">
-                                EASY
-                            </Badge>
-                            <Box>
-                                <Text fontSize="sm" fontWeight="bold" color="fg">Trả lời đúng trong vòng (≤)</Text>
-                                <Text fontSize="xs" color="fg.muted">Tăng +2 level SRS</Text>
-                            </Box>
+                    {[
+                        {
+                            key: "easy",
+                            badge: "EASY",
+                            colorPalette: "green",
+                            title: "Trả lời đúng trong vòng (≤)",
+                            subtitle: "Tăng +2 level SRS",
+                            min: 1,
+                            max: 298,
+                            value: draft.easyMaxSeconds,
+                            field: "easyMaxSeconds",
+                        },
+                        {
+                            key: "good",
+                            badge: "GOOD",
+                            colorPalette: "blue",
+                            title: `Từ > ${Number.isFinite(easyNum) ? easyNum : "?"}s đến (≤)`,
+                            subtitle: "Tăng +1 level SRS",
+                            min: 2,
+                            max: 299,
+                            value: draft.goodMaxSeconds,
+                            field: "goodMaxSeconds",
+                        },
+                        {
+                            key: "hard",
+                            badge: "HARD",
+                            colorPalette: "orange",
+                            title: `Từ > ${Number.isFinite(goodNum) ? goodNum : "?"}s đến (≤)`,
+                            subtitle: "Giữ nguyên level SRS",
+                            min: 3,
+                            max: 300,
+                            value: draft.hardMaxSeconds,
+                            field: "hardMaxSeconds",
+                        },
+                        {
+                            key: "again",
+                            badge: "AGAIN",
+                            colorPalette: "red",
+                            title: "Trả lời sai hoặc đúng >",
+                            subtitle: "Đưa về học lại từ đầu (đồng bộ với ngưỡng tối đa HARD)",
+                            min: 3,
+                            max: 300,
+                            value: draft.hardMaxSeconds,
+                            field: "hardMaxSeconds",
+                        },
+                    ].map((row) => (
+                        <Flex
+                            key={row.key}
+                            align="center" justify="space-between" gap={4} p={4}
+                            borderRadius="2xl" bg="bg.subtle" borderWidth="1px" borderColor="border.muted"
+                            wrap="wrap"
+                        >
+                            <Flex align="center" gap={3}>
+                                <Badge
+                                    colorPalette={row.colorPalette}
+                                    variant="solid"
+                                    px={3}
+                                    py={1}
+                                    borderRadius="lg"
+                                    fontWeight="bold"
+                                    minW="70px"
+                                    justifyContent="center"
+                                >
+                                    {row.badge}
+                                </Badge>
+                                <Box>
+                                    <Text fontSize="sm" fontWeight="bold" color="fg">{row.title}</Text>
+                                    <Text fontSize="xs" color="fg.muted">{row.subtitle}</Text>
+                                </Box>
+                            </Flex>
+                            <Flex align="center" gap={2}>
+                                <Input
+                                    type="number"
+                                    min={row.min}
+                                    max={row.max}
+                                    step="1"
+                                    value={row.value}
+                                    onChange={(e) => {
+                                        setStatusMsg(null);
+                                        setDraft((d) => ({ ...d, [row.field]: e.target.value }));
+                                    }}
+                                    w="84px"
+                                    textAlign="center"
+                                    fontWeight="bold"
+                                    bg="bg.input"
+                                    borderRadius="xl"
+                                />
+                                <Text fontSize="sm" fontWeight="600" color="fg.muted">giây</Text>
+                            </Flex>
                         </Flex>
-                        <Flex align="center" gap={2}>
-                            <Input
-                                type="number"
-                                min={1}
-                                max={298}
-                                step="1"
-                                value={draft.easyMaxSeconds}
-                                onChange={(e) => {
-                                    setStatusMsg(null);
-                                    setDraft((d) => ({ ...d, easyMaxSeconds: e.target.value }));
-                                }}
-                                w="84px"
-                                textAlign="center"
-                                fontWeight="bold"
-                                bg="bg.input"
-                                borderRadius="xl"
-                            />
-                            <Text fontSize="sm" fontWeight="600" color="fg.muted">giây</Text>
-                        </Flex>
-                    </Flex>
-
-                    {/* GOOD */}
-                    <Flex
-                        align="center" justify="space-between" gap={4} p={4}
-                        borderRadius="2xl" bg="bg.subtle" borderWidth="1px" borderColor="border.muted"
-                        wrap="wrap"
-                    >
-                        <Flex align="center" gap={3}>
-                            <Badge colorPalette="blue" variant="solid" px={3} py={1} borderRadius="lg" fontWeight="bold" minW="70px" justifyContent="center">
-                                GOOD
-                            </Badge>
-                            <Box>
-                                <Text fontSize="sm" fontWeight="bold" color="fg">
-                                    Từ &gt; {Number.isFinite(easyNum) ? easyNum : "?"}s đến (≤)
-                                </Text>
-                                <Text fontSize="xs" color="fg.muted">Tăng +1 level SRS</Text>
-                            </Box>
-                        </Flex>
-                        <Flex align="center" gap={2}>
-                            <Input
-                                type="number"
-                                min={2}
-                                max={299}
-                                step="1"
-                                value={draft.goodMaxSeconds}
-                                onChange={(e) => {
-                                    setStatusMsg(null);
-                                    setDraft((d) => ({ ...d, goodMaxSeconds: e.target.value }));
-                                }}
-                                w="84px"
-                                textAlign="center"
-                                fontWeight="bold"
-                                bg="bg.input"
-                                borderRadius="xl"
-                            />
-                            <Text fontSize="sm" fontWeight="600" color="fg.muted">giây</Text>
-                        </Flex>
-                    </Flex>
-
-                    {/* HARD */}
-                    <Flex
-                        align="center" justify="space-between" gap={4} p={4}
-                        borderRadius="2xl" bg="bg.subtle" borderWidth="1px" borderColor="border.muted"
-                        wrap="wrap"
-                    >
-                        <Flex align="center" gap={3}>
-                            <Badge colorPalette="orange" variant="solid" px={3} py={1} borderRadius="lg" fontWeight="bold" minW="70px" justifyContent="center">
-                                HARD
-                            </Badge>
-                            <Box>
-                                <Text fontSize="sm" fontWeight="bold" color="fg">
-                                    Từ &gt; {Number.isFinite(goodNum) ? goodNum : "?"}s đến (≤)
-                                </Text>
-                                <Text fontSize="xs" color="fg.muted">Giữ nguyên level SRS</Text>
-                            </Box>
-                        </Flex>
-                        <Flex align="center" gap={2}>
-                            <Input
-                                type="number"
-                                min={3}
-                                max={300}
-                                step="1"
-                                value={draft.hardMaxSeconds}
-                                onChange={(e) => {
-                                    setStatusMsg(null);
-                                    setDraft((d) => ({ ...d, hardMaxSeconds: e.target.value }));
-                                }}
-                                w="84px"
-                                textAlign="center"
-                                fontWeight="bold"
-                                bg="bg.input"
-                                borderRadius="xl"
-                            />
-                            <Text fontSize="sm" fontWeight="600" color="fg.muted">giây</Text>
-                        </Flex>
-                    </Flex>
-
-                    {/* AGAIN (read-only derived) */}
-                    <Flex
-                        align="center" justify="space-between" gap={4} p={4}
-                        borderRadius="2xl" bg="bg.subtle" borderWidth="1px" borderStyle="dashed" borderColor="border.muted"
-                        wrap="wrap"
-                    >
-                        <Flex align="center" gap={3}>
-                            <Badge colorPalette="red" variant="solid" px={3} py={1} borderRadius="lg" fontWeight="bold" minW="70px" justifyContent="center">
-                                AGAIN
-                            </Badge>
-                            <Box>
-                                <Text fontSize="sm" fontWeight="bold" color="fg">
-                                    Trả lời sai hoặc đúng &gt; {Number.isFinite(hardNum) ? hardNum : "?"} giây
-                                </Text>
-                                <Text fontSize="xs" color="fg.muted">Đưa về học lại từ đầu</Text>
-                            </Box>
-                        </Flex>
-                    </Flex>
+                    ))}
                 </VStack>
 
                 {(validationError || statusMsg) && (
