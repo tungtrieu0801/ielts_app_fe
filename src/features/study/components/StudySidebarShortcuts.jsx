@@ -1,6 +1,6 @@
 import React from "react";
-import { Box, Flex, Text, Kbd, Badge } from "@chakra-ui/react";
-import { FiCommand } from "react-icons/fi";
+import { Box, Flex, Text, Kbd, Badge, IconButton } from "@chakra-ui/react";
+import { FiCommand, FiEyeOff } from "react-icons/fi";
 
 const RELATION_SHORTCUTS = [
     { divider: true },
@@ -55,7 +55,7 @@ const MODE_SHORTCUTS = {
     },
 };
 
-const StudySidebarShortcuts = ({ mode = "flashcard" }) => {
+const StudySidebarShortcuts = ({ mode = "flashcard", onHide }) => {
     const config = MODE_SHORTCUTS[mode] || MODE_SHORTCUTS.flashcard;
 
     return (
@@ -76,9 +76,24 @@ const StudySidebarShortcuts = ({ mode = "flashcard" }) => {
                         Phím tắt
                     </Text>
                 </Flex>
-                <Badge colorPalette={config.color} variant="subtle" size="sm" borderRadius="md">
-                    {config.label}
-                </Badge>
+                <Flex align="center" gap={1.5}>
+                    <Badge colorPalette={config.color} variant="subtle" size="sm" borderRadius="md">
+                        {config.label}
+                    </Badge>
+                    {onHide && (
+                        <IconButton
+                            size="2xs"
+                            variant="ghost"
+                            aria-label="Ẩn bảng phím tắt"
+                            title="Ẩn phím tắt"
+                            color="fg.muted"
+                            onClick={onHide}
+                            borderRadius="md"
+                        >
+                            <FiEyeOff size={13} />
+                        </IconButton>
+                    )}
+                </Flex>
             </Flex>
 
             <Flex direction="column" gap={3}>

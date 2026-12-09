@@ -1,28 +1,18 @@
-import React, { useState, useEffect } from "react";
+import React from "react";
 import { Flex, Text, Icon } from "@chakra-ui/react";
 import { FiClock } from "react-icons/fi";
 import { calcQualityByTime } from "../../../shared/utils/calcQualityByTime.js";
 import { useStudyStore } from "../../../stores/useStudyStore.js";
 
-const StudyTimer = ({ startTime, isRunning, stoppedTimeMs }) => {
+const StudyTimer = ({ isRunning, stoppedTimeMs }) => {
     const timeThresholds = useStudyStore((s) => s.timeThresholds);
-    const [now, setNow] = useState(Date.now());
 
-    useEffect(() => {
-        let timerId;
-        if (isRunning) {
-            timerId = setInterval(() => {
-                setNow(Date.now());
-            }, 100);
-        }
-        return () => clearInterval(timerId);
-    }, [isRunning]);
+    // Ẩn đồng hồ đếm thời gian khi đang làm câu để tránh mất tập trung
+    if (isRunning || !stoppedTimeMs) {
+        return null;
+    }
 
-    // Use stoppedTimeMs if provided (when user submitted), else calculate from now
-    const elapsedMs = isRunning ? (now - startTime) : (stoppedTimeMs || (now - startTime));
-    
-    // Always calculate quality based on 'true' correctness just to show the timer color
-    const currentQuality = calcQualityByTime(true, elapsedMs, timeThresholds);
+    const currentQuality = calcQualityByTime(true, stoppedTimeMs, timeThresholds);
 
     let color = "gray.500";
     if (currentQuality === "EASY") color = "green.500";
@@ -30,7 +20,7 @@ const StudyTimer = ({ startTime, isRunning, stoppedTimeMs }) => {
     else if (currentQuality === "HARD") color = "orange.500";
     else color = "red.500";
 
-    const seconds = (elapsedMs / 1000).toFixed(1);
+    const seconds = (stoppedTimeMs / 1000).toFixed(1);
 
     return (
         <Flex 
@@ -48,22 +38,9 @@ const StudyTimer = ({ startTime, isRunning, stoppedTimeMs }) => {
             shadow="sm"
         >
             <Icon as={FiClock} />
-            <Text fontSize="sm" fontWeight="900" fontFamily="monospace" minW="40px" textAlign="right">
+            <Text fontSize="sm" fontWeight="900" fontFamily="monospace" textAlign="right">
                 {seconds}s
             </Text>
-            <Flex 
-                align="center" 
-                justify="center" 
-                bg={`${color.split('.')[0]}.100`} 
-                _dark={{ bg: `${color.split('.')[0]}.800/40` }}
-                px={2} 
-                py={0.5} 
-                borderRadius="md"
-            >
-                <Text fontSize="xs" fontWeight="900" textTransform="uppercase" letterSpacing="wide">
-                    {currentQuality}
-                </Text>
-            </Flex>
         </Flex>
     );
 };

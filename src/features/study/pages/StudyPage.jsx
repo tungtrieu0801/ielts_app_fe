@@ -10,7 +10,7 @@ import {
     Badge,
 } from "@chakra-ui/react";
 import { useParams, useNavigate } from "react-router-dom";
-import { FiArrowLeft, FiArrowRight, FiLogOut, FiSend, FiChevronLeft, FiChevronRight } from "react-icons/fi";
+import { FiArrowLeft, FiArrowRight, FiLogOut, FiSend, FiChevronLeft, FiChevronRight, FiCommand, FiEye } from "react-icons/fi";
 import { FaFire } from "react-icons/fa";
 import { useStudyStore } from "../../../stores/useStudyStore.js";
 import { useVocabularyStore } from "../../../stores/useVocabularyStore.js";
@@ -30,7 +30,24 @@ const StudyPage = () => {
     const { user, logout } = useAuthStore();
     const [showDropdown, setShowDropdown] = useState(false);
     const [showExitConfirm, setShowExitConfirm] = useState(false);
+    const [showShortcuts, setShowShortcuts] = useState(() => {
+        try {
+            return localStorage.getItem("pref-show-study-shortcuts") !== "false";
+        } catch {
+            return true;
+        }
+    });
     const cancelRef = React.useRef();
+
+    const toggleShortcuts = () => {
+        setShowShortcuts((prev) => {
+            const next = !prev;
+            try {
+                localStorage.setItem("pref-show-study-shortcuts", String(next));
+            } catch (_) {}
+            return next;
+        });
+    };
 
     const handleLogout = () => {
         logout();
@@ -601,7 +618,28 @@ const StudyPage = () => {
             >
                 {/* Left Sidebar: Keyboard shortcuts */}
                 <Box order={{ base: 2, lg: 1 }} minW={0}>
-                    <StudySidebarShortcuts mode={mode} />
+                    {showShortcuts ? (
+                        <StudySidebarShortcuts mode={mode} onHide={toggleShortcuts} />
+                    ) : (
+                        <Flex justify={{ base: "center", lg: "flex-start" }}>
+                            <Button
+                                size="xs"
+                                variant="outline"
+                                bg="bg.panel"
+                                borderColor="border.subtle"
+                                color="fg.muted"
+                                borderRadius="xl"
+                                gap={1.5}
+                                onClick={toggleShortcuts}
+                                shadow="xs"
+                                _hover={{ color: "fg", borderColor: "border.strong" }}
+                            >
+                                <FiCommand size={13} />
+                                Hiện phím tắt
+                                <FiEye size={13} />
+                            </Button>
+                        </Flex>
+                    )}
                 </Box>
 
                 {/* Center: Main study card */}
