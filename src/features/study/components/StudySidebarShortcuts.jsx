@@ -53,6 +53,16 @@ const MODE_SHORTCUTS = {
             ...RELATION_SHORTCUTS,
         ],
     },
+    sentence: {
+        label: "Đặt câu",
+        color: "teal",
+        items: [
+            { desc: "Kiểm tra / Từ tiếp theo", keys: ["Ctrl", "Enter"] },
+            { desc: "Nghe từ chính (ngoài ô nhập)", keys: ["1"] },
+            { desc: "Nghe câu ví dụ (ngoài ô nhập)", keys: ["2"] },
+            ...RELATION_SHORTCUTS,
+        ],
+    },
 };
 
 const StudySidebarShortcuts = ({ mode = "flashcard", onHide }) => {

@@ -40,3 +40,15 @@ export const getStudyConfig = () =>
 
 export const updateStudyConfig = (config) =>
     axiosClient.put("/study/config", config).then((r) => r.data.data);
+
+export const checkSentencesApi = (payload) =>
+    axiosClient.post("/study/check-sentences", payload).then((r) => r.data.data);
+
+export const getAiUsageApi = () =>
+    axiosClient.get("/study/ai-usage").then((r) => r.data.data);
+
+export const getAiConfigApi = () =>
+    axiosClient.get("/study/ai-config").then((r) => r.data.data);
+
+export const updateAiConfigApi = (priorities) =>
+    axiosClient.put("/study/ai-config", { priorities }).then((r) => r.data.data);

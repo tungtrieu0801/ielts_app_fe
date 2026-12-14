@@ -19,6 +19,7 @@ import Flashcard from "../components/Flashcard.jsx";
 import FillInBlank from "../components/FillInBlank.jsx";
 import ListenType from "../components/ListenType.jsx";
 import ReadType from "../components/ReadType.jsx";
+import SentencePractice from "../components/SentencePractice.jsx";
 import StudyComplete from "../components/StudyComplete.jsx";
 import StudySidebarShortcuts from "../components/StudySidebarShortcuts.jsx";
 import StudySidebarRelations from "../components/StudySidebarRelations.jsx";
@@ -420,12 +421,15 @@ const StudyPage = () => {
                         borderColor="border.muted"
                         gap={1}
                         w={{ base: "full", sm: "auto" }}
+                        flexWrap="wrap"
+                        justify="center"
                     >
                         {[
                             { key: "flashcard", label: "🃏 Flashcard" },
                             { key: "fill", label: "✏️ Fill-in" },
                             { key: "listen", label: "🎧 Nghe gõ" },
                             { key: "read", label: "⌨️ Đọc gõ" },
+                            { key: "sentence", label: "✍️ Đặt câu" },
                         ].map(({ key, label }) => (
                             <Button
                                 key={key}
@@ -602,48 +606,54 @@ const StudyPage = () => {
                 })}
             </Flex>
 
-            {/* ── Main Content (3-column layout: Shortcuts | Study | Relations) ── */}
+            {/* ── Main Content (3-column layout for normal modes; clean single-column for sentence mode) ── */}
             <Box
-                maxW="1320px"
+                maxW={mode === "sentence" ? "1040px" : "1320px"}
                 mx="auto"
                 display="grid"
-                gridTemplateColumns={{
-                    base: "1fr",
-                    lg: "250px minmax(0, 1fr) 250px",
-                    xl: "280px minmax(0, 712px) 280px",
-                }}
+                gridTemplateColumns={
+                    mode === "sentence"
+                        ? "1fr"
+                        : {
+                              base: "1fr",
+                              lg: "250px minmax(0, 1fr) 250px",
+                              xl: "280px minmax(0, 712px) 280px",
+                          }
+                }
                 justifyContent="center"
                 alignItems="start"
                 gap={{ base: 5, lg: 6 }}
             >
-                {/* Left Sidebar: Keyboard shortcuts */}
-                <Box order={{ base: 2, lg: 1 }} minW={0}>
-                    {showShortcuts ? (
-                        <StudySidebarShortcuts mode={mode} onHide={toggleShortcuts} />
-                    ) : (
-                        <Flex justify={{ base: "center", lg: "flex-start" }}>
-                            <Button
-                                size="xs"
-                                variant="outline"
-                                bg="bg.panel"
-                                borderColor="border.subtle"
-                                color="fg.muted"
-                                borderRadius="xl"
-                                gap={1.5}
-                                onClick={toggleShortcuts}
-                                shadow="xs"
-                                _hover={{ color: "fg", borderColor: "border.strong" }}
-                            >
-                                <FiCommand size={13} />
-                                Hiện phím tắt
-                                <FiEye size={13} />
-                            </Button>
-                        </Flex>
-                    )}
-                </Box>
+                {/* Left Sidebar: Keyboard shortcuts (hidden in sentence mode) */}
+                {mode !== "sentence" && (
+                    <Box order={{ base: 2, lg: 1 }} minW={0}>
+                        {showShortcuts ? (
+                            <StudySidebarShortcuts mode={mode} onHide={toggleShortcuts} />
+                        ) : (
+                            <Flex justify={{ base: "center", lg: "flex-start" }}>
+                                <Button
+                                    size="xs"
+                                    variant="outline"
+                                    bg="bg.panel"
+                                    borderColor="border.subtle"
+                                    color="fg.muted"
+                                    borderRadius="xl"
+                                    gap={1.5}
+                                    onClick={toggleShortcuts}
+                                    shadow="xs"
+                                    _hover={{ color: "fg", borderColor: "border.strong" }}
+                                >
+                                    <FiCommand size={13} />
+                                    Hiện phím tắt
+                                    <FiEye size={13} />
+                                </Button>
+                            </Flex>
+                        )}
+                    </Box>
+                )}
 
                 {/* Center: Main study card */}
-                <Box order={{ base: 1, lg: 2 }} minW={0} w="full">
+                <Box order={{ base: 1, lg: mode === "sentence" ? 1 : 2 }} minW={0} w="full">
                     {currentWord ? (
                         mode === "flashcard" ? (
                             <Flashcard
@@ -659,6 +669,12 @@ const StudyPage = () => {
                             />
                         ) : mode === "listen" ? (
                             <ListenType
+                                word={currentWord}
+                                onAnswer={handleAnswer}
+                                existingAnswer={answers[currentWord.cardId]}
+                            />
+                        ) : mode === "sentence" ? (
+                            <SentencePractice
                                 word={currentWord}
                                 onAnswer={handleAnswer}
                                 existingAnswer={answers[currentWord.cardId]}
@@ -759,14 +775,16 @@ const StudyPage = () => {
                     </Box>
                 </Box>
 
-                {/* Right Sidebar: Synonyms & Antonyms with Vietnamese meanings */}
-                <Box order={{ base: 3, lg: 3 }} minW={0}>
-                    <StudySidebarRelations
-                        word={currentWord}
-                        queue={queue}
-                        currentIndex={currentIndex}
-                    />
-                </Box>
+                {/* Right Sidebar: Synonyms & Antonyms (hidden in sentence mode since SentencePractice already shows them) */}
+                {mode !== "sentence" && (
+                    <Box order={{ base: 3, lg: 3 }} minW={0}>
+                        <StudySidebarRelations
+                            word={currentWord}
+                            queue={queue}
+                            currentIndex={currentIndex}
+                        />
+                    </Box>
+                )}
             </Box>
         </Box>
     );

@@ -234,6 +234,7 @@ const StudyComplete = ({ submitResult, setId, setTitle, onRestart, sessionHistor
                                         fill: { label: "✏️ Điền", color: "orange" },
                                         listen: { label: "🎧 Nghe", color: "teal" },
                                         read: { label: "⌨️ Đọc", color: "blue" },
+                                        sentence: { label: "✍️ Đặt câu", color: "cyan" },
                                     };
                                     const modeInfo = modeLabelMap[item.mode] || { label: item.mode, color: "gray" };
 

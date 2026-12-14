@@ -1,14 +1,26 @@
 import React from 'react';
-import { Box, Flex, Text, VStack, Button, Icon, Grid, Input, Badge } from '@chakra-ui/react';
-import { FiSettings, FiUser, FiMonitor, FiVolume2, FiSliders, FiImage, FiUpload, FiRotateCcw, FiClock, FiCheck } from 'react-icons/fi';
+import { Box, Flex, Text, VStack, Button, Icon, Grid, Input, Badge, Spinner, IconButton } from '@chakra-ui/react';
+import { FiSettings, FiUser, FiMonitor, FiVolume2, FiSliders, FiImage, FiUpload, FiRotateCcw, FiClock, FiCheck, FiCpu, FiRefreshCw, FiArrowUp, FiArrowDown } from 'react-icons/fi';
+import { useSearchParams } from 'react-router-dom';
 import { useUIStore, PRESET_WALLPAPERS } from '../../../stores/useUIStore';
 import { useStudyStore } from '../../../stores/useStudyStore';
 import { DEFAULT_TIME_THRESHOLDS } from '../../../shared/utils/calcQualityByTime.js';
+import { getAiConfigApi, updateAiConfigApi } from '../../../services/studyApi.js';
 import BaseLayout from '../../../layouts/BaseLayout.jsx';
 
 const SettingsPage = () => {
     const { currentPalette, setPalette } = useUIStore();
-    const [activeTab, setActiveTab] = React.useState('account'); // 'account' | 'theme' | 'study' | 'voice'
+    const [searchParams, setSearchParams] = useSearchParams();
+    const initialTab = searchParams.get('tab');
+    const validTabs = ['account', 'theme', 'background', 'study', 'ai', 'voice'];
+    const [activeTab, setActiveTab] = React.useState(
+        validTabs.includes(initialTab) ? initialTab : 'account'
+    );
+
+    const handleTabChange = (tabId) => {
+        setActiveTab(tabId);
+        setSearchParams(tabId === 'account' ? {} : { tab: tabId }, { replace: true });
+    };
 
     const palettes = [
         { id: 'warm', name: 'Ấm áp (Kem & Hồng)', main: '#fef6e4', accent: '#f582ae', text: '#001858' },
@@ -23,6 +35,7 @@ const SettingsPage = () => {
         { id: 'theme', label: 'Màu sắc (Theme)', desc: 'Tông màu ứng dụng', icon: FiMonitor },
         { id: 'background', label: 'Hình nền (Background)', desc: 'Tải ảnh & Ảnh có sẵn', icon: FiImage },
         { id: 'study', label: 'Cấu hình học', desc: 'Số từ & ngưỡng thời gian', icon: FiSliders },
+        { id: 'ai', label: 'Model AI', desc: 'Thứ tự ưu tiên model', icon: FiCpu },
         { id: 'voice', label: 'Giọng đọc', desc: 'Phát âm (Text-to-Speech)', icon: FiVolume2 },
     ];
 
@@ -68,7 +81,7 @@ const SettingsPage = () => {
                                         borderColor={isActive ? 'brand.solid' : 'border.muted'}
                                         bg={isActive ? 'bg.subtle' : 'bg.panel'}
                                         cursor="pointer"
-                                        onClick={() => setActiveTab(tab.id)}
+                                        onClick={() => handleTabChange(tab.id)}
                                         transition="all 0.25s cubic-bezier(0.4, 0, 0.2, 1)"
                                         flexShrink={0}
                                         minW={{ base: '185px', md: 'full' }}
@@ -112,6 +125,7 @@ const SettingsPage = () => {
                         )}
                         {activeTab === 'background' && <BackgroundSettingsSection />}
                         {activeTab === 'study' && <SessionSettingsSection />}
+                        {activeTab === 'ai' && <AiPrioritySettingsSection />}
                         {activeTab === 'voice' && <VoiceSettingsSection />}
                     </Box>
                 </Flex>
@@ -515,6 +529,339 @@ const SessionSettingsSection = () => {
                 </Flex>
             </Box>
         </VStack>
+    );
+};
+
+/* ── AI MODEL PRIORITY SETTINGS SECTION ── */
+const AiPrioritySettingsSection = () => {
+    const [loading, setLoading] = React.useState(true);
+    const [saving, setSaving] = React.useState(false);
+    const [rows, setRows] = React.useState([]);
+    const [meta, setMeta] = React.useState({ dateKey: '', timeoutMs: 7000 });
+    const [statusMsg, setStatusMsg] = React.useState(null);
+
+    const applyServerData = (data) => {
+        setMeta({
+            dateKey: data?.dateKey || '',
+            timeoutMs: data?.timeoutMs || 7000,
+        });
+        const list = (data?.tiers || []).map((t, idx) => ({
+            ...t,
+            priorityInput: String(t.priority ?? idx + 1),
+            enabled: t.enabled !== false,
+        }));
+        setRows(list);
+    };
+
+    const loadAiConfig = React.useCallback(async () => {
+        setLoading(true);
+        setStatusMsg(null);
+        try {
+            const data = await getAiConfigApi();
+            applyServerData(data);
+        } catch (err) {
+            setStatusMsg({
+                type: 'error',
+                text: err?.response?.data?.message || 'Không thể tải cấu hình Model AI.',
+            });
+        } finally {
+            setLoading(false);
+        }
+    }, []);
+
+    React.useEffect(() => {
+        loadAiConfig();
+    }, [loadAiConfig]);
+
+    const validationError = React.useMemo(() => {
+        if (rows.length === 0) return '';
+        const seen = new Set();
+        for (const r of rows) {
+            const num = Number(r.priorityInput);
+            if (!Number.isInteger(num) || num < 1 || num > 99) {
+                return 'Thứ tự ưu tiên phải là số nguyên từ 1 đến 99.';
+            }
+            if (seen.has(num)) {
+                return `Số thứ tự ưu tiên ${num} đang bị trùng. Mỗi model cần 1 số riêng.`;
+            }
+            seen.add(num);
+        }
+        if (!rows.some((r) => r.enabled)) {
+            return 'Phải bật ít nhất 1 model AI.';
+        }
+        return '';
+    }, [rows]);
+
+    const handlePriorityChange = (modelId, value) => {
+        setStatusMsg(null);
+        setRows((prev) =>
+            prev.map((r) => (r.modelId === modelId ? { ...r, priorityInput: value } : r))
+        );
+    };
+
+    const handleMoveRow = (index, direction) => {
+        const targetIndex = index + direction;
+        if (targetIndex < 0 || targetIndex >= rows.length) return;
+        setStatusMsg(null);
+        setRows((prev) => {
+            const sorted = [...prev].sort(
+                (a, b) => (Number(a.priorityInput) || 999) - (Number(b.priorityInput) || 999)
+            );
+            const next = [...sorted];
+            const [moved] = next.splice(index, 1);
+            next.splice(targetIndex, 0, moved);
+            return next.map((r, i) => ({ ...r, priorityInput: String(i + 1) }));
+        });
+    };
+
+    const handleToggleEnabled = (modelId) => {
+        setStatusMsg(null);
+        setRows((prev) =>
+            prev.map((r) => (r.modelId === modelId ? { ...r, enabled: !r.enabled } : r))
+        );
+    };
+
+    const handleSavePriorities = async () => {
+        if (validationError) {
+            setStatusMsg({ type: 'error', text: validationError });
+            return;
+        }
+        setSaving(true);
+        setStatusMsg(null);
+        try {
+            const payload = rows
+                .map((r) => ({
+                    modelId: r.modelId,
+                    priority: Number(r.priorityInput),
+                    enabled: r.enabled,
+                }))
+                .sort((a, b) => a.priority - b.priority);
+            const saved = await updateAiConfigApi(payload);
+            applyServerData(saved);
+            setStatusMsg({ type: 'success', text: 'Đã lưu thứ tự ưu tiên Model AI vào database!' });
+        } catch (err) {
+            setStatusMsg({
+                type: 'error',
+                text: err?.response?.data?.message || 'Lưu thứ tự ưu tiên thất bại.',
+            });
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    const handleResetDefaults = async () => {
+        setSaving(true);
+        setStatusMsg(null);
+        try {
+            const saved = await updateAiConfigApi([]);
+            applyServerData(saved);
+            setStatusMsg({ type: 'success', text: 'Đã khôi phục thứ tự mặc định (1 → 6).' });
+        } catch (err) {
+            setStatusMsg({
+                type: 'error',
+                text: err?.response?.data?.message || 'Khôi phục mặc định thất bại.',
+            });
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    const sortedDisplayRows = React.useMemo(
+        () =>
+            [...rows].sort(
+                (a, b) =>
+                    (Number(a.priorityInput) || a.tier || 999) -
+                    (Number(b.priorityInput) || b.tier || 999)
+            ),
+        [rows]
+    );
+
+    return (
+        <Box
+            p={6} bg="bg.panel" borderRadius="3xl" shadow="sm"
+            border="1px solid" borderColor="border.subtle"
+        >
+            <Flex align="center" justify="space-between" gap={3} mb={5} wrap="wrap">
+                <Flex align="center" gap={3}>
+                    <Box p={2.5} bg="brand.solid" borderRadius="xl" color="white" shadow="sm" display="flex" alignItems="center" justifyContent="center">
+                        <Icon as={FiCpu} boxSize={5} />
+                    </Box>
+                    <Box>
+                        <Text fontSize="lg" fontWeight="800" color="fg">Thứ tự ưu tiên Model AI</Text>
+                        <Text fontSize="sm" color="fg.muted" fontWeight="500">
+                            Đánh số thứ tự ưu tiên (1 chạy trước). Timeout mỗi tầng: {Math.round((meta.timeoutMs || 7000) / 1000)}s · Tự chuyển tầng nếu lỗi hoặc hết lượt.
+                        </Text>
+                    </Box>
+                </Flex>
+
+                <Button
+                    size="xs"
+                    variant="outline"
+                    borderRadius="xl"
+                    gap={1.5}
+                    onClick={loadAiConfig}
+                    disabled={loading || saving}
+                >
+                    <Icon as={FiRefreshCw} /> Làm mới lượt
+                </Button>
+            </Flex>
+
+            {loading ? (
+                <Flex justify="center" align="center" py={12} gap={3} color="fg.muted">
+                    <Spinner size="md" color="brand.solid" />
+                    <Text fontSize="sm" fontWeight="600">Đang tải cấu hình AI...</Text>
+                </Flex>
+            ) : (
+                <>
+                    <VStack align="stretch" gap={3}>
+                        {sortedDisplayRows.map((row, idx) => (
+                            <Flex
+                                key={`${row.keyId}-${row.modelId}`}
+                                align="center"
+                                justify="space-between"
+                                gap={4}
+                                p={4}
+                                borderRadius="2xl"
+                                bg="bg.subtle"
+                                borderWidth="1px"
+                                borderColor={row.enabled ? 'border.muted' : 'border.subtle'}
+                                opacity={row.enabled ? 1 : 0.6}
+                                wrap="wrap"
+                            >
+                                {/* Priority number + quick move buttons */}
+                                <Flex align="center" gap={2}>
+                                    <Box textAlign="center">
+                                        <Text fontSize="10px" fontWeight="800" color="fg.muted" textTransform="uppercase" mb={0.5}>
+                                            Ưu tiên
+                                        </Text>
+                                        <Input
+                                            type="number"
+                                            min={1}
+                                            max={99}
+                                            step="1"
+                                            value={row.priorityInput}
+                                            onChange={(e) => handlePriorityChange(row.modelId, e.target.value)}
+                                            w="64px"
+                                            size="sm"
+                                            textAlign="center"
+                                            fontWeight="900"
+                                            fontSize="md"
+                                            bg="bg.input"
+                                            borderRadius="xl"
+                                        />
+                                    </Box>
+                                    <VStack gap={1}>
+                                        <IconButton
+                                            size="2xs"
+                                            variant="ghost"
+                                            aria-label="Tăng ưu tiên"
+                                            disabled={idx === 0}
+                                            onClick={() => handleMoveRow(idx, -1)}
+                                        >
+                                            <FiArrowUp size={12} />
+                                        </IconButton>
+                                        <IconButton
+                                            size="2xs"
+                                            variant="ghost"
+                                            aria-label="Giảm ưu tiên"
+                                            disabled={idx === sortedDisplayRows.length - 1}
+                                            onClick={() => handleMoveRow(idx, 1)}
+                                        >
+                                            <FiArrowDown size={12} />
+                                        </IconButton>
+                                    </VStack>
+                                </Flex>
+
+                                {/* Model details */}
+                                <Box flex={1} minW="210px">
+                                    <Flex align="center" gap={2} flexWrap="wrap">
+                                        <Text fontSize="md" fontWeight="800" color="fg">
+                                            {row.displayName}
+                                        </Text>
+                                        <Badge colorPalette="purple" variant="subtle" fontSize="10px" px={2} borderRadius="md">
+                                            {row.modelId}
+                                        </Badge>
+                                        <Badge colorPalette="gray" variant="outline" fontSize="10px" px={1.5} borderRadius="md">
+                                            Mặc định #{row.tier}
+                                        </Badge>
+                                    </Flex>
+                                    {row.role && (
+                                        <Text fontSize="xs" color="fg.muted" mt={0.5}>
+                                            {row.role}
+                                        </Text>
+                                    )}
+                                </Box>
+
+                                {/* Quota & Enable toggle */}
+                                <Flex align="center" gap={3} wrap="wrap">
+                                    <Box textAlign={{ base: 'left', sm: 'right' }}>
+                                        <Text fontSize="xs" fontWeight="700" color="fg">
+                                            {row.requestsCount} / {row.rpdLimit} lượt hôm nay
+                                        </Text>
+                                        <Text fontSize="11px" color="fg.muted">
+                                            {row.rpmLimit} RPM · Còn {row.remainingToday}
+                                        </Text>
+                                    </Box>
+
+                                    <Button
+                                        size="xs"
+                                        borderRadius="xl"
+                                        colorPalette={row.enabled ? 'green' : 'gray'}
+                                        variant={row.enabled ? 'solid' : 'outline'}
+                                        onClick={() => handleToggleEnabled(row.modelId)}
+                                        minW="64px"
+                                    >
+                                        {row.enabled ? 'Đang bật' : 'Đã tắt'}
+                                    </Button>
+                                </Flex>
+                            </Flex>
+                        ))}
+                    </VStack>
+
+                    {meta.dateKey && (
+                        <Text fontSize="xs" color="fg.muted" mt={3}>
+                            Chu kỳ đếm RPD hiện tại: <strong>{meta.dateKey}</strong>
+                        </Text>
+                    )}
+
+                    {(validationError || statusMsg) && (
+                        <Box
+                            mt={4} p={3} borderRadius="xl"
+                            bg={(validationError || statusMsg?.type === 'error') ? 'danger.bg' : 'success.bg'}
+                            color={(validationError || statusMsg?.type === 'error') ? 'red.500' : 'success.text'}
+                            fontSize="sm" fontWeight="600"
+                        >
+                            {validationError || statusMsg?.text}
+                        </Box>
+                    )}
+
+                    <Flex justify="flex-end" gap={3} mt={5} wrap="wrap">
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            borderRadius="xl"
+                            gap={1.5}
+                            onClick={handleResetDefaults}
+                            disabled={saving}
+                        >
+                            <Icon as={FiRotateCcw} /> Mặc định (1 → 6)
+                        </Button>
+                        <Button
+                            colorPalette="blue"
+                            size="sm"
+                            borderRadius="xl"
+                            px={5}
+                            gap={1.5}
+                            onClick={handleSavePriorities}
+                            loading={saving}
+                            disabled={Boolean(validationError) || saving}
+                        >
+                            <Icon as={FiCheck} /> Lưu thứ tự ưu tiên
+                        </Button>
+                    </Flex>
+                </>
+            )}
+        </Box>
     );
 };
 
